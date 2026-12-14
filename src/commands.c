@@ -159,9 +159,11 @@ void cmd_readfile(char* input_buffer){
 	const char* size = token(NULL, ' ');
 
 	uint8_t* fileData = readFile(filename, extension);
+
 	int requestedSize = 0;
 	if(size)
 		requestedSize = atoi(size);
+
 	uint32_t fsize = getFileSize(filename, extension);
 	if(requestedSize == 0){
 		for(uint32_t i = 0; i < fsize; i++){ //making sure not to read garbage data
@@ -339,6 +341,9 @@ void cmd_ping(char* command){
 	}
 }
 
+
+//input is something like
+// tftp 10.0.2.1 hello.txt
 void cmd_tftp(char* command){
 	token(command, ' '); //skipping 'tftp'
 	const char* first = token(NULL, '.');
@@ -357,8 +362,7 @@ void cmd_tftp(char* command){
 		((uint32_t)ipEntered[2] << 16) |
 		((uint32_t)ipEntered[1] << 8) |
 		((uint32_t)ipEntered[0]);
-	//input is something like
-	// tftp 10.0.2.1 hello.txt
+
 	const char* fileName = token(NULL, ' ');
 
 	tftp_request(destIp, fileName, "octet");

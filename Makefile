@@ -77,7 +77,7 @@ BRK ?= parse_packet
 debug: $(BINARY)
 	qemu-system-i386 -s -S -drive format=raw,file=$(BINARY) -drive format=raw,file=$(DRIVE) \
 		-netdev tap,id=net0,ifname=tap0,script=no,downscript=no -device e1000,netdev=net0 \
-		-object filter-dump,id=dump0,netdev=net0,file=packets.pcap & \
+		-object filter-dump,id=dump0,netdev=net0, file=packets.pcap & \
 		QEMU_PID=$$!; \
 		gdb -q \
 		-ex "set confirm off" \

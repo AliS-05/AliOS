@@ -28,4 +28,7 @@ void demultiplex_udp(uint8_t* fullPacket);
 
 void echo_udp(uint8_t* fullPacket);
 
+extern uint32_t BROADCAST_IP;
+extern uint32_t dhcp_assigned_ip;
+
 #endif

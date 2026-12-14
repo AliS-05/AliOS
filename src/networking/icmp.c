@@ -18,9 +18,9 @@ void ping(uint32_t destIp){
 	
 	uint32_t nextHop = next_hop(destIp);
 	uint8_t* destMac = arpVectorFind(&arpVector, nextHop);
-	for(int tries = 0; destMac == NULL && tries < 5; tries++){
+	for(int tries = 0; destMac == NULL && tries < 3; tries++){
 		send_arp_request(nextHop);
-		for(int waits = 0; destMac == NULL && waits < 100; waits++){
+		for(int waits = 0; destMac == NULL && waits < 5; waits++){
 			__asm__ volatile("hlt");
 			destMac = arpVectorFind(&arpVector, nextHop);
 		}

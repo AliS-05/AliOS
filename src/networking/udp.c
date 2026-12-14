@@ -6,11 +6,21 @@
 #include <networking/dns.h>
 #include <networking/networking.h>
 #include <networking/tftp.h>
+#include <networking/dhcp.h>
 
 static uint8_t udpBuffer[ETH_FRAME_MAX];
 static uint8_t transBuffer[ETH_FRAME_MAX];
 
 extern struct ArpVector arpVector;
+
+uint32_t BROADCAST_IP = 
+	(uint32_t)255 << 24 |
+	(uint32_t)255 << 16 |
+	(uint32_t)255 << 8  |
+	(uint32_t)255;
+
+uint32_t dhcp_assigned_ip;
+
 
 
 uint16_t udp_checksum(struct ipv4_header* ip, struct udp_header* udp, uint32_t udpLength) {
@@ -175,10 +185,14 @@ void demultiplex_udp(uint8_t* fullPacket){
 		echo_udp(fullPacket);
 	} else if(sourcePort == 53){
 		receive_dns(fullPacket);
-	} else if (destPort == 6900){
+	} else if(destPort == 6900){
 		// tftp port
 		print("TFTP PACKET\n");
 		handle_tftp(udpHead);
+	} else if(destPort == 68){
+		print("DHCP Packet\n");
+		handle_dhcp(udpHead);
+
 	}
 	
 }

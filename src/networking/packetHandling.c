@@ -68,6 +68,8 @@ void nic_irq_handle(){
 		struct ReceiveDescriptor* rxDesc = &RECV_DESC_LIST[rxTail];
 		uint8_t* packetData = (uint8_t*)(uint32_t)rxDesc->address;
 
+		print("DEBUG: PACKET RECEIVED\n");
+
 		parse_packet(packetData); 
 
 		rxDesc->status = 0;             

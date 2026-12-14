@@ -18,6 +18,9 @@ struct dhcp_packet {
 	uint8_t client_hardware_address[16]; //clients mac address
 	uint8_t server_name[64];
 	uint8_t boot_file_name[128];
+
+	uint32_t magic_cookie;
+
 	uint8_t* option;
 } __attribute__ ((packed));
 

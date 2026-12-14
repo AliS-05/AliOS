@@ -14,14 +14,18 @@ Sources:
 
 #include <networking/udp.h>
 #include <networking/dhcp.h>
+#include <networking/networking.h> //for mac address
 #include <core/utilities.h>
+#include <core/memory.h>
 
 void handle_dhcp_ack(){
 	
 }
 
 void send_dhcp_request(struct dhcp_packet* accepted_packet){
+	accepted_packet->opcode = 1;
 	send_udp(BROADCAST_IP, 68, 67, (uint8_t*)accepted_packet, sizeof(struct dhcp_packet));
+	return;
 }
 
 void handle_dhcp_offer(struct dhcp_packet* offer_packet){
@@ -38,6 +42,10 @@ void discover_dhcp_broadcast(){
 	d.opcode = 1; //BOOTREQUEST
 	d.hardware_type = 1; //ethernet
 	d.hardware_length = 6;
+	d.magic_cookie = btol32(0x63825363);
+
+	memcpy(d.client_hardware_address, MAC_ADDRESS, 6);
+
 	d.flags = ltob16(0x8000); //top bit specifies a broadcast reply.. ?
 
 	send_udp(BROADCAST_IP, 68, 67, (uint8_t*)&d, sizeof(struct dhcp_packet));
@@ -46,6 +54,7 @@ void discover_dhcp_broadcast(){
 }
 
 void handle_dhcp(struct udp_header* udp_header){
+	print("DEBUG: HANDLE DHCP RECEIVED\n");
 	uint8_t* p = (uint8_t*)udp_header;
 	p += sizeof(struct udp_header);
 	

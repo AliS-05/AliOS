@@ -109,6 +109,7 @@ void echo_udp(uint8_t* fullPacket){
 }
 
 void send_udp(uint32_t destIp, uint16_t sourcePort, uint16_t destPort, uint8_t* payload, uint16_t payloadLength){
+	print("DEBUG: send_udp entered\n");
 	if(payloadLength > 508){
 		print("UDP Payload exceeds maximum safe payload size\n");
 		return;
@@ -192,7 +193,8 @@ void demultiplex_udp(uint8_t* fullPacket){
 	} else if(destPort == 68){
 		print("DHCP Packet\n");
 		handle_dhcp(udpHead);
-
+	} else if(destPort == 67){
+		print("DHCP PORT 67\n");
 	}
 	
 }

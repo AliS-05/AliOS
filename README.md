@@ -137,10 +137,11 @@ Additional system calls are planned to expose more kernel functionality to user-
 
 **Requires Setup Script, see "Build and Run"**
 - Sends ARP requests and handles ARP replies, storing IP + MAC address combinations in a vector
-- ICMP Protocol, ping machines on the subnet and outside of the subnet. Also replies to ping requests
-- UDP Protocol, send and receive UDP packets. Demultiplexes based on incoming port.
-- DNS Protocol, allows you to ping domains such as google.com, storing resolved IP addresses in a resolution table.
-- TFTP Protocol, allows you to transfer files from a TFTP server to the OS.
+- ICMP, ping machines on the subnet and outside of the subnet. Also replies to ping requests
+- UDP, send and receive UDP packets. Demultiplexes based on incoming port.
+- DNS, allows you to ping domains such as google.com, storing resolved IP addresses in a resolution table.
+- TFTP, allows you to transfer files from a TFTP server to the OS.
+- DHCP, dynamically receives IP addresses from a DHCP server running on the host machine.
   
 ### Game
 
@@ -189,6 +190,7 @@ Example: `write hello<space><space><space>.txt hello world!`
 *Networking*:
 - `ping <ip|domain name>` - Ping an IP or Domain Name
 - `tftp <ip> <filename>` - Downloads a file from a tftp server (Use 10.0.2.1 to download from a tftp on your host machine)
+- `ipconfig` - Prints your dynamically allocated IP address
   
 ## *Prerequisites*
 
@@ -202,24 +204,19 @@ Example: `write hello<space><space><space>.txt hello world!`
 gcc mkFAT16.c -o mkfat
 ./mkfat           # Create disk image 
 sudo bash slirp_tap_setup.sh # Set up tap0 bridge for networking (uses nft and adds a network rule. Make sure this doesnt mess up anything you need)
+
+#if you want to test out tftp you must run a tftp server on the host machine using something like `tftpd-hda`
+`sudo dnsmasq -d --interface=br0 --bind-interfaces --dhcp-range=10.0.2.50,10.0.2.100,12h`
+
+#if you want dhcp you must also run a dhcp server using something like `dnsmasq`
+`sudo dnsmasq -d --interface=br0 --bind-interfaces --dhcp-range=10.0.2.50,10.0.2.100,12h`
+
+
 make run          # Boot in QEMU
 ```
 
-## Architecture
-*Technical Details*
-
-- Architecture: x86 32-bit protected mode
-- Filesystem: FAT16
-- Execution Model: Single tasking (DOS-Like)
-- Lines of Code: 6212
-
-## Known Limitations
-
-- File names *do not* automatically pad, you must type the 8.3 FAT16 format manually
-- No linker that allows assembler to call kernel functions
 
 ## Planned
-- DHCP
 - Includes for the assembler
 - Debugger
 

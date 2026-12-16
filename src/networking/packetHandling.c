@@ -26,16 +26,8 @@ void init_networking(){
 	uint8_t broadcast_mac[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 
 	arpVectorPush(&arpVector, broadcast_ip, broadcast_mac);
-
 	discover_dhcp_broadcast();
-
-	//print("Halting\n");
-	//__asm__ volatile("hlt");
-	//print("Continuing\n");
-
 	dnsVectorInit(&dnsVector);
-	
-	//send_initial_arp_request(); //finding ip address of default gateway
 	return;
 }
 
@@ -74,8 +66,6 @@ void nic_irq_handle(){
 	while(RECV_DESC_LIST[rxTail].status & (1 << 0)){ 
 		struct ReceiveDescriptor* rxDesc = &RECV_DESC_LIST[rxTail];
 		uint8_t* packetData = (uint8_t*)(uint32_t)rxDesc->address;
-
-		print("DEBUG: PACKET RECEIVED\n");
 
 		parse_packet(packetData); 
 

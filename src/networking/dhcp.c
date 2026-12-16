@@ -23,7 +23,6 @@ Sources:
 #include <core/structures.h>
 
 void handle_dhcp_ack(){
-	print("DHCP ACK RECEIVED\n");
 	send_arp_request(bridge_ip);
 }
 
@@ -58,8 +57,6 @@ void send_dhcp_request(struct dhcp_packet* accepted_packet){
 
 void handle_dhcp_offer(struct dhcp_packet* offer_packet){
 	dhcp_assigned_ip = btol32(offer_packet->assigned_ip);
-	print("DEBUG: OFFERED IP ADDRESS\n");
-	print_ip(dhcp_assigned_ip);
 	send_dhcp_request(offer_packet);
 	return;
 }
@@ -84,7 +81,6 @@ void discover_dhcp_broadcast(){
 
 	send_udp(BROADCAST_IP, 68, 67, (uint8_t*)&d, sizeof(struct dhcp_packet));
 
-	print("DEBUG: BROADCAST DCHP COMPLETE");
 	return;
 }
 
@@ -114,7 +110,6 @@ int check_dhcp_ack(struct dhcp_packet* p){
 }
 
 void handle_dhcp(struct udp_header* udp_header){
-	print("DEBUG: HANDLE DHCP RECEIVED\n");
 	uint8_t* p = (uint8_t*)udp_header;
 	p += sizeof(struct udp_header);
 	

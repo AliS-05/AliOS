@@ -45,24 +45,26 @@ void dnsVectorFree(struct DnsVector* vec){
 
 void ping_dns(uint8_t* question, size_t qLen){
 	uint32_t destIp = dnsVectorFind(&dnsVector, question, qLen);
-	print("Entering DNS LOOP\n");
+	print("Entering DNS LOOP, ping_dns\n");
 	if(destIp == 0){
 		for(int tries = 0; destIp == 0 && tries < 5; tries++){
 			dns_lookup(question, qLen);
-			for(int waits = 0; destIp == 0 && waits < 1; waits++){
+			for(int waits = 0; destIp == 0 && waits < 100; waits++){
 				__asm__ volatile("hlt");
 				destIp = dnsVectorFind(&dnsVector, question, qLen);
 			}
 		}
 	}
 	
-	print("FOUND DNS IP\n");
 
 	if(destIp == 0){
 		print("Error resolving DNS\n");
 		return;
 	}
 
+	print("FOUND DNS IP: ");
+	print_ip(destIp);
+	print("\n");
 	ping(destIp);
 }
 
@@ -112,6 +114,7 @@ void dns_lookup(uint8_t* question, size_t qLen) {
 }
 
 void receive_dns(uint8_t* fullPacket){
+	print("DEBUG: RECEIVE_DNS CALLED\n");
 	uint8_t* answers = fullPacket;
 	uint8_t dnsStart = sizeof(struct ethernet_header) + sizeof(struct ipv4_header) + sizeof(struct udp_header);
 
@@ -138,6 +141,7 @@ void receive_dns(uint8_t* fullPacket){
 
 		dnsVectorPush(&dnsVector, (char*)name, nameLen, ipAddr);
 		print_ip(btol32(ipAddr));
+
 	} else {	
 		print("dns response\n");
 	}

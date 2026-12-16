@@ -8,7 +8,7 @@
 //10.0.2.15
 static const uint32_t this_host_ip = 0x0F02000A;
 //10.0.2.2
-static const uint32_t bridge_ip = 0x0202000A;
+static const uint32_t bridge_ip = 0x0102000A;
 //255.255.255.0
 static const uint32_t subnet_mask = 0x00FFFFFF;
 

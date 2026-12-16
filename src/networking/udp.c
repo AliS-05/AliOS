@@ -109,7 +109,6 @@ void echo_udp(uint8_t* fullPacket){
 }
 
 void send_udp(uint32_t destIp, uint16_t sourcePort, uint16_t destPort, uint8_t* payload, uint16_t payloadLength){
-	print("DEBUG: send_udp entered\n");
 	if(payloadLength > 508){
 		print("UDP Payload exceeds maximum safe payload size\n");
 		return;
@@ -147,7 +146,7 @@ void send_udp(uint32_t destIp, uint16_t sourcePort, uint16_t destPort, uint8_t* 
 	ipHead.protocol = 17;
 	
 	if(dhcp_assigned_ip){
-		ipHead.sourceAddress = dhcp_assigned_ip;
+		ipHead.sourceAddress = btol32(dhcp_assigned_ip);
 	} else {
 		ipHead.sourceAddress = this_host_ip;
 	}
@@ -175,11 +174,16 @@ void send_udp(uint32_t destIp, uint16_t sourcePort, uint16_t destPort, uint8_t* 
 
 
 void demultiplex_udp(uint8_t* fullPacket){
+	print("DEBUG: UDP RECEIVED\n");
+	
 	struct ipv4_header* ipHead = (struct ipv4_header*)((uint8_t*)fullPacket + sizeof(struct ethernet_header));
-	print("DEBUG: UDP PACKET RECEIVED\n");
-	if(ipHead->destinationAddress != this_host_ip && ipHead->destinationAddress != dhcp_assigned_ip){
+	if(ipHead->destinationAddress != this_host_ip && ipHead->destinationAddress != btol32(dhcp_assigned_ip)){
+
 		if(ipHead->destinationAddress != 0xFFFFFFFF){
-			print("DEBUG: Dropping packet not matching default IP\n");
+			print("DEBUG: PACKET DISCARDED\n");
+			print("DEBUG: INCOMING DISCARDED PACKET IP: ");
+			print_ip(ipHead->destinationAddress);
+
 			return;
 
 		}
@@ -190,21 +194,26 @@ void demultiplex_udp(uint8_t* fullPacket){
 	uint16_t destPort = btol16(udpHead->destPort);
 	uint32_t udpLength = btol16(udpHead->length);
 	uint32_t ipTotalLength = btol16(ipHead->totalLength);
-	
+
+	print("DEBUG: PORT NUMBERS -> SOURCE: ");
+	print_num(sourcePort);
+	print(", DEST: ");
+	print_num(destPort);
+	print("\n");
+
 	if(destPort == 7){
 		print("ECHO\n");
 		echo_udp(fullPacket);
 	} else if(sourcePort == 53){
+		print("DEBUG: DNS RECEIVED\n");
 		receive_dns(fullPacket);
 	} else if(destPort == 6900){
 		// tftp port
-		print("TFTP PACKET\n");
+		//print("TFTP PACKET\n");
 		handle_tftp(udpHead);
 	} else if(destPort == 68){
-		print("DHCP Packet\n");
 		handle_dhcp(udpHead);
 	} else if(sourcePort == 67){
-		print("DHCP PORT 67\n");
 	}
 	
 }

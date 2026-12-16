@@ -76,10 +76,8 @@ void send_arp_request(uint32_t destIp){
 
 
 	if(dhcp_assigned_ip){
-		print("Sending ARP with DHCP IP\n");
-		arpHead.senderIp = dhcp_assigned_ip;
+		arpHead.senderIp = btol32(dhcp_assigned_ip);
 	} else {
-		print("Sending ARP with default IP\n");
 		arpHead.senderIp = this_host_ip;    	
 	}
 
@@ -141,10 +139,8 @@ void send_arp_reply(uint8_t* senderMac, uint32_t senderIp){
 	memcpy(arpHead.targetHardwareAddress, senderMac, 6);
 
 	if(dhcp_assigned_ip){
-		print("Sending ARP reply with DHCP IP\n");
-		arpHead.senderIp = dhcp_assigned_ip;
+		arpHead.senderIp = btol32(dhcp_assigned_ip);
 	} else {
-		print("Sending ARP reply with default IP\n");
 		arpHead.senderIp = this_host_ip;    	
 	}
 
@@ -206,6 +202,10 @@ void handle_arp(uint8_t* packetBuffer){
 			arpVectorPush(&arpVector, senderIp, senderMac);
 		}
 		//send reply packet
+		uint32_t targetIp;
+		memcpy(&targetIp, arp + 24, 4); // TPA field
+		if(btol32(targetIp) != dhcp_assigned_ip && btol32(targetIp) != this_host_ip)
+			return;
 		send_arp_reply(senderMac, senderIp);
 	}
 	if (opCode == 2){ //arp discovery (were asking for someones ip)
@@ -230,7 +230,7 @@ uint32_t next_hop(uint32_t destIp){
 		return destIp;
 	}
 	if(dhcp_assigned_ip){
-		if((destIp & subnet_mask) == (dhcp_assigned_ip & subnet_mask)){
+		if((destIp & subnet_mask) == (btol32(dhcp_assigned_ip) & subnet_mask)){
 			return destIp;
 		} else {
 			return bridge_ip;

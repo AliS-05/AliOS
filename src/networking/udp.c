@@ -146,7 +146,7 @@ void send_udp(uint32_t destIp, uint16_t sourcePort, uint16_t destPort, uint8_t* 
 	ipHead.protocol = 17;
 	
 	if(dhcp_assigned_ip){
-		ipHead.sourceAddress = btol32(dhcp_assigned_ip);
+		ipHead.sourceAddress = dhcp_assigned_ip;
 	} else {
 		ipHead.sourceAddress = this_host_ip;
 	}
@@ -182,7 +182,7 @@ void demultiplex_udp(uint8_t* fullPacket){
 		if(ipHead->destinationAddress != 0xFFFFFFFF){
 			print("DEBUG: PACKET DISCARDED\n");
 			print("DEBUG: INCOMING DISCARDED PACKET IP: ");
-			print_ip(ipHead->destinationAddress);
+			print_ip(btol32(ipHead->destinationAddress));
 
 			return;
 

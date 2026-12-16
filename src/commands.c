@@ -411,7 +411,7 @@ void cmd_pwd(){
 }
 
 void cmd_ipconfig(){
-	print_ip(dhcp_assigned_ip);
+	print_ip(btol32(dhcp_assigned_ip));
 }
 
 void parse_command() {

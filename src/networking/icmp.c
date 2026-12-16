@@ -40,7 +40,7 @@ void ping(uint32_t destIp){
 	ipHead.totalLength = btol16(28); //ip + icmp header
 	ipHead.timeToLive = 128;
 	ipHead.protocol = 1;
-	ipHead.sourceAddress = btol32(dhcp_assigned_ip);
+	ipHead.sourceAddress = dhcp_assigned_ip;
 	ipHead.destinationAddress = destIp;
 
 	ipHead.headerChecksum = ipv4_checksum(&ipHead);

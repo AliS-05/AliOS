@@ -5,32 +5,6 @@
 
 struct ArpVector arpVector;
 
-//void send_initial_arp_request(){
-//	struct ethernet_header eth_h = {0};
-//	struct arp_header arp_h = {0};
-//
-//	memset(&eth_h.macDestination, 0xFF, 6);
-//	memcpy(&eth_h.macSouce, MAC_ADDRESS, 6);
-//	eth_h.ethertype = ETHERTYPE_ARP;
-//
-//	arp_h.hardwareType = 1; //ethernet
-//	arp_h.protocolType = 0x0800; //ipv4
-//	arp_h.hardwareLen = 6;
-//	arp_h.protocolLen = 4;
-//	arp_h.operation = 1;
-//	
-//	arp_h.senderHardwareAddress
-//	
-//	if(dhcp_assigned_ip){
-//		arp_h.senderIp = dhcp_assigned_ip;
-//	} else {
-//		arp_h.senderIp = this_host_ip;
-//	}
-//
-//	arp_h.targetIp;
-//
-//}
-
 void send_initial_arp_request(){
 	uint8_t arp_initial_request[60] = {
 		// destination mac (broadcast)
@@ -76,7 +50,7 @@ void send_arp_request(uint32_t destIp){
 
 
 	if(dhcp_assigned_ip){
-		arpHead.senderIp = btol32(dhcp_assigned_ip);
+		arpHead.senderIp = dhcp_assigned_ip;
 	} else {
 		arpHead.senderIp = this_host_ip;    	
 	}
@@ -139,7 +113,7 @@ void send_arp_reply(uint8_t* senderMac, uint32_t senderIp){
 	memcpy(arpHead.targetHardwareAddress, senderMac, 6);
 
 	if(dhcp_assigned_ip){
-		arpHead.senderIp = btol32(dhcp_assigned_ip);
+		arpHead.senderIp = dhcp_assigned_ip;
 	} else {
 		arpHead.senderIp = this_host_ip;    	
 	}
@@ -204,8 +178,10 @@ void handle_arp(uint8_t* packetBuffer){
 		//send reply packet
 		uint32_t targetIp;
 		memcpy(&targetIp, arp + 24, 4); // TPA field
-		if(btol32(targetIp) != dhcp_assigned_ip && btol32(targetIp) != this_host_ip)
+
+		if(btol32(targetIp) != btol32(dhcp_assigned_ip) && btol32(targetIp) != this_host_ip)
 			return;
+
 		send_arp_reply(senderMac, senderIp);
 	}
 	if (opCode == 2){ //arp discovery (were asking for someones ip)
@@ -230,7 +206,7 @@ uint32_t next_hop(uint32_t destIp){
 		return destIp;
 	}
 	if(dhcp_assigned_ip){
-		if((destIp & subnet_mask) == (btol32(dhcp_assigned_ip) & subnet_mask)){
+		if((destIp & subnet_mask) == (dhcp_assigned_ip & subnet_mask)){
 			return destIp;
 		} else {
 			return bridge_ip;

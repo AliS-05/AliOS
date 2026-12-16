@@ -41,9 +41,8 @@ void send_dhcp_request(struct dhcp_packet* accepted_packet){
 
 	accepted_packet->options[3] = 50; //requested ip address
 	accepted_packet->options[4] = 4; //4 byte ip address
-	uint32_t ip_copy = btol32(dhcp_assigned_ip);
 	//5,6,7,8
-	memcpy(&accepted_packet->options[5], (uint8_t*)&ip_copy, 4);
+	memcpy(&accepted_packet->options[5], (uint8_t*)&dhcp_assigned_ip, 4);
 
 	accepted_packet->options[9] = 54; //dhcp server address (just default gateway)
 	accepted_packet->options[10] = 4; //4 byte ip address
@@ -56,7 +55,7 @@ void send_dhcp_request(struct dhcp_packet* accepted_packet){
 }
 
 void handle_dhcp_offer(struct dhcp_packet* offer_packet){
-	dhcp_assigned_ip = btol32(offer_packet->assigned_ip);
+	dhcp_assigned_ip = offer_packet->assigned_ip;
 	send_dhcp_request(offer_packet);
 	return;
 }
@@ -84,7 +83,7 @@ void discover_dhcp_broadcast(){
 	return;
 }
 
-int check_dhcp_ack(struct dhcp_packet* p){
+boolean check_dhcp_ack(struct dhcp_packet* p){
 	uint8_t* opt = p->options;
 	uint8_t* end = p->options + sizeof(p->options);
 
@@ -92,7 +91,7 @@ int check_dhcp_ack(struct dhcp_packet* p){
 		uint8_t code = opt[0];
 
 		if(code == 255)        
-			return true;
+			return false;
 		if(code == 0){
 			opt++;
 			continue;

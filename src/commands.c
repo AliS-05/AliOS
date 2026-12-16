@@ -10,6 +10,7 @@
 #include <networking/icmp.h>
 #include <networking/dns.h>
 #include <networking/tftp.h>
+#include <networking/udp.h>
 
 char commandHistoryBuffer[50][80] = {0}; //stores last 50 commands;
 int currentCommandAnchor = 0;
@@ -409,6 +410,9 @@ void cmd_pwd(){
 	printWorkingDirectory();
 }
 
+void cmd_ipconfig(){
+	print_ip(dhcp_assigned_ip);
+}
 
 void parse_command() {
 	strcpy(commandHistoryBuffer[writeIndexAnchor], input_buffer);
@@ -457,6 +461,8 @@ void parse_command() {
 		cmd_pwd();
 	} else if (strncmp(input_buffer, "rmdir", 5) == 0){
 		cmd_rmdir(input_buffer);
+	} else if (strncmp(input_buffer, "ipconfig", 8) == 0){
+		cmd_ipconfig(input_buffer);
 	}
 	else {
 		print(unknown_response);

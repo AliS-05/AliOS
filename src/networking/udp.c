@@ -54,7 +54,7 @@ uint16_t udp_checksum(struct ipv4_header* ip, struct udp_header* udp, uint32_t u
 void echo_udp(uint8_t* fullPacket){
 	struct ipv4_header* ipHead = (struct ipv4_header*)((uint8_t*)fullPacket + sizeof(struct ethernet_header));
 
-	if(ipHead->destinationAddress != this_host_ip){
+	if(ipHead->destinationAddress != this_host_ip && ipHead->destinationAddress != dhcp_assigned_ip){
 		return;
 	}
 
@@ -145,7 +145,13 @@ void send_udp(uint32_t destIp, uint16_t sourcePort, uint16_t destPort, uint8_t* 
 	ipHead.totalLength = btol16(28 + payloadLength); //ip + icmp header + payload
 	ipHead.timeToLive = 128;
 	ipHead.protocol = 17;
-	ipHead.sourceAddress = this_host_ip;
+	
+	if(dhcp_assigned_ip){
+		ipHead.sourceAddress = dhcp_assigned_ip;
+	} else {
+		ipHead.sourceAddress = this_host_ip;
+	}
+
 	ipHead.destinationAddress = destIp;
 
 	ipHead.headerChecksum = ipv4_checksum(&ipHead);
@@ -170,9 +176,13 @@ void send_udp(uint32_t destIp, uint16_t sourcePort, uint16_t destPort, uint8_t* 
 
 void demultiplex_udp(uint8_t* fullPacket){
 	struct ipv4_header* ipHead = (struct ipv4_header*)((uint8_t*)fullPacket + sizeof(struct ethernet_header));
+	print("DEBUG: UDP PACKET RECEIVED\n");
+	if(ipHead->destinationAddress != this_host_ip && ipHead->destinationAddress != dhcp_assigned_ip){
+		if(ipHead->destinationAddress != 0xFFFFFFFF){
+			print("DEBUG: Dropping packet not matching default IP\n");
+			return;
 
-	if(ipHead->destinationAddress != this_host_ip){
-		return;
+		}
 	}
 
 	struct udp_header* udpHead = (struct udp_header*)((uint8_t*)ipHead + sizeof(struct ipv4_header));
@@ -193,7 +203,7 @@ void demultiplex_udp(uint8_t* fullPacket){
 	} else if(destPort == 68){
 		print("DHCP Packet\n");
 		handle_dhcp(udpHead);
-	} else if(destPort == 67){
+	} else if(sourcePort == 67){
 		print("DHCP PORT 67\n");
 	}
 	

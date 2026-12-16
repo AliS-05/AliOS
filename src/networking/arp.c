@@ -1,7 +1,35 @@
 #include <networking/arp.h>
 #include <networking/networking.h>
+#include <networking/ethernet.h>
+#include <networking/udp.h>
 
 struct ArpVector arpVector;
+
+//void send_initial_arp_request(){
+//	struct ethernet_header eth_h = {0};
+//	struct arp_header arp_h = {0};
+//
+//	memset(&eth_h.macDestination, 0xFF, 6);
+//	memcpy(&eth_h.macSouce, MAC_ADDRESS, 6);
+//	eth_h.ethertype = ETHERTYPE_ARP;
+//
+//	arp_h.hardwareType = 1; //ethernet
+//	arp_h.protocolType = 0x0800; //ipv4
+//	arp_h.hardwareLen = 6;
+//	arp_h.protocolLen = 4;
+//	arp_h.operation = 1;
+//	
+//	arp_h.senderHardwareAddress
+//	
+//	if(dhcp_assigned_ip){
+//		arp_h.senderIp = dhcp_assigned_ip;
+//	} else {
+//		arp_h.senderIp = this_host_ip;
+//	}
+//
+//	arp_h.targetIp;
+//
+//}
 
 void send_initial_arp_request(){
 	uint8_t arp_initial_request[60] = {
@@ -45,7 +73,16 @@ void send_arp_request(uint32_t destIp){
 	arpHead.protocolLen = 4;
         arpHead.operation = btol16(1);
 	memcpy(arpHead.senderHardwareAddress, MAC_ADDRESS, 6);
-	arpHead.senderIp = this_host_ip;
+
+
+	if(dhcp_assigned_ip){
+		print("Sending ARP with DHCP IP\n");
+		arpHead.senderIp = dhcp_assigned_ip;
+	} else {
+		print("Sending ARP with default IP\n");
+		arpHead.senderIp = this_host_ip;    	
+	}
+
 	arpHead.targetIp = destIp;
 
 	memcpy(packet, &ethHead, sizeof(struct ethernet_header));
@@ -84,38 +121,71 @@ void arpVectorFree(struct ArpVector* arpvec){
 	free(arpvec->data);
 }
 
-
 void send_arp_reply(uint8_t* senderMac, uint32_t senderIp){
-	uint8_t arp_reply[60] = {
-		// destination mac (broadcast)
-		0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-		// source mac (filled in below)
-		0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-		// ethertype: ARP
-		0x08, 0x06,
-		// ARP payload
-		0x00, 0x01,             // Hardware Type: Ethernet
-		0x08, 0x00,             // Protocl: IPv4
-		0x06,                   // Hardware length
-		0x04,                   // Protocol len
-		0x00, 0x02,             // op code
-		0x00, 0x00, 0x00, 0x00, 0x00, 0x00,   // Sender Hardware Address (SHA)
-		10, 0, 2, 15,           // SPA: 10.0.2.15 
-		0x00, 0x00, 0x00, 0x00, 0x00, 0x00,  // Target hardware Address: unknown, being asked for
-		10, 0, 2, 1            // Target protocol address: 10.0.2.2 (SLIRP gateway)
-	};
+	struct ethernet_header ethHead = {0};
+	struct arp_header arpHead = {0};
+	uint8_t packet[64] = {0};
+	
+	memcpy(ethHead.macDestination, senderMac, 6);
+	memcpy(ethHead.macSource, MAC_ADDRESS, 6);
 
-	for (int i = 0; i < 6; i++) {
-		arp_reply[0 + i] = senderMac[i];     //destination mac address
-		arp_reply[6 + i] = MAC_ADDRESS[i];   // source MAC (our mac)
-		arp_reply[22 + i] = MAC_ADDRESS[i];  // sender hardware address (ours)
-		arp_reply[32 + i] = senderMac[i];
-		//
+	ethHead.ethertype = btol16(0x0806);
+
+	arpHead.hardwareType = btol16(1);
+        arpHead.protocolType = btol16(0x0800);
+	arpHead.hardwareLen = 6;  
+	arpHead.protocolLen = 4;
+        arpHead.operation = btol16(2);
+
+	memcpy(arpHead.senderHardwareAddress, MAC_ADDRESS, 6);
+	memcpy(arpHead.targetHardwareAddress, senderMac, 6);
+
+	if(dhcp_assigned_ip){
+		print("Sending ARP reply with DHCP IP\n");
+		arpHead.senderIp = dhcp_assigned_ip;
+	} else {
+		print("Sending ARP reply with default IP\n");
+		arpHead.senderIp = this_host_ip;    	
 	}
-	memcpy(&arp_reply[38], &senderIp, sizeof(uint32_t));
-	transmit_packet(arp_reply, 60);
 
+	arpHead.targetIp = senderIp;
+
+	memcpy(packet, &ethHead, sizeof(struct ethernet_header));
+	memcpy(packet + sizeof(struct ethernet_header), &arpHead, sizeof(struct arp_header));
+	transmit_packet(packet , 60);
 }
+
+//void send_arp_reply(uint8_t* senderMac, uint32_t senderIp){
+//	uint8_t arp_reply[60] = {
+//		// destination mac (broadcast)
+//		0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+//		// source mac (filled in below)
+//		0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+//		// ethertype: ARP
+//		0x08, 0x06,
+//		// ARP payload
+//		0x00, 0x01,             // Hardware Type: Ethernet
+//		0x08, 0x00,             // Protocl: IPv4
+//		0x06,                   // Hardware length
+//		0x04,                   // Protocol len
+//		0x00, 0x02,             // op code
+//		0x00, 0x00, 0x00, 0x00, 0x00, 0x00,   // Sender Hardware Address (SHA)
+//		10, 0, 2, 15,           // SPA: 10.0.2.15 
+//		0x00, 0x00, 0x00, 0x00, 0x00, 0x00,  // Target hardware Address: unknown, being asked for
+//		10, 0, 2, 1            // Target protocol address: 10.0.2.2 (SLIRP gateway)
+//	};
+//
+//	for (int i = 0; i < 6; i++) {
+//		arp_reply[0 + i] = senderMac[i];     //destination mac address
+//		arp_reply[6 + i] = MAC_ADDRESS[i];   // source MAC (our mac)
+//		arp_reply[22 + i] = MAC_ADDRESS[i];  // sender hardware address (ours)
+//		arp_reply[32 + i] = senderMac[i];
+//		//
+//	}
+//	memcpy(&arp_reply[38], &senderIp, sizeof(uint32_t));
+//	transmit_packet(arp_reply, 60);
+//
+//}
 
 
 
@@ -156,9 +226,21 @@ void handle_arp(uint8_t* packetBuffer){
 
 //compares subnet masks and returns gateway ip if you need routing else just returns the destIp
 uint32_t next_hop(uint32_t destIp){
-	if((destIp & subnet_mask) == (this_host_ip & subnet_mask)){
+	if(destIp == 0xFFFFFFFF){
 		return destIp;
-	} else {
-		return bridge_ip;
+	}
+	if(dhcp_assigned_ip){
+		if((destIp & subnet_mask) == (dhcp_assigned_ip & subnet_mask)){
+			return destIp;
+		} else {
+			return bridge_ip;
+		}
+	}
+	else {
+		if((destIp & subnet_mask) == (this_host_ip & subnet_mask)){
+			return destIp;
+		} else {
+			return bridge_ip;
+		}
 	}
 }

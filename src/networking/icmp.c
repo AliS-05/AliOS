@@ -4,6 +4,7 @@
 #include <networking/ipv4.h>
 #include <networking/icmp.h>
 #include <networking/networking.h>
+#include <networking/udp.h>
 
 extern struct ArpVector arpVector; uint16_t icmp_checksum(struct icmp_header* header, uint32_t length) {
 	header->checksum = 0;
@@ -39,7 +40,7 @@ void ping(uint32_t destIp){
 	ipHead.totalLength = btol16(28); //ip + icmp header
 	ipHead.timeToLive = 128;
 	ipHead.protocol = 1;
-	ipHead.sourceAddress = this_host_ip;
+	ipHead.sourceAddress = dhcp_assigned_ip;
 	ipHead.destinationAddress = destIp;
 
 	ipHead.headerChecksum = ipv4_checksum(&ipHead);

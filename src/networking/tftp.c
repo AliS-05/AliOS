@@ -76,6 +76,7 @@ void tftp_send_ack(uint16_t blockNumber){
 
 void tftp_handle_data(struct udp_header* udpHead){
 	server_tid = btol16(udpHead->sourcePort);
+
 	uint8_t* p = udpHead;
 	p += sizeof(struct udp_header);
 	p += 2;
@@ -90,8 +91,10 @@ void tftp_handle_data(struct udp_header* udpHead){
 
 	uint16_t dataLen = btol16(udpHead->length) - sizeof(struct udp_header) - 4; //4 for the data header
 	memcpy(packetDataBuffer + (packetsRead * 512), p, dataLen);
+
 	writeFile(file, ext, packetDataBuffer, packetsRead * 512 + dataLen);
 	memset(packetDataBuffer, 0, sizeof(packetDataBuffer));
+
 	packetsRead = 0;
 	prevBlock = 0;
 

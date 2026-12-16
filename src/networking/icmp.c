@@ -4,6 +4,7 @@
 #include <networking/ipv4.h>
 #include <networking/icmp.h>
 #include <networking/networking.h>
+#include <networking/udp.h>
 
 extern struct ArpVector arpVector; uint16_t icmp_checksum(struct icmp_header* header, uint32_t length) {
 	header->checksum = 0;
@@ -18,9 +19,9 @@ void ping(uint32_t destIp){
 	
 	uint32_t nextHop = next_hop(destIp);
 	uint8_t* destMac = arpVectorFind(&arpVector, nextHop);
-	for(int tries = 0; destMac == NULL && tries < 5; tries++){
+	for(int tries = 0; destMac == NULL && tries < 3; tries++){
 		send_arp_request(nextHop);
-		for(int waits = 0; destMac == NULL && waits < 100; waits++){
+		for(int waits = 0; destMac == NULL && waits < 5; waits++){
 			__asm__ volatile("hlt");
 			destMac = arpVectorFind(&arpVector, nextHop);
 		}
@@ -39,7 +40,7 @@ void ping(uint32_t destIp){
 	ipHead.totalLength = btol16(28); //ip + icmp header
 	ipHead.timeToLive = 128;
 	ipHead.protocol = 1;
-	ipHead.sourceAddress = this_host_ip;
+	ipHead.sourceAddress = btol32(dhcp_assigned_ip);
 	ipHead.destinationAddress = destIp;
 
 	ipHead.headerChecksum = ipv4_checksum(&ipHead);

@@ -6,11 +6,21 @@
 #include <networking/dns.h>
 #include <networking/networking.h>
 #include <networking/tftp.h>
+#include <networking/dhcp.h>
 
 static uint8_t udpBuffer[ETH_FRAME_MAX];
 static uint8_t transBuffer[ETH_FRAME_MAX];
 
 extern struct ArpVector arpVector;
+
+uint32_t BROADCAST_IP = 
+	(uint32_t)255 << 24 |
+	(uint32_t)255 << 16 |
+	(uint32_t)255 << 8  |
+	(uint32_t)255;
+
+uint32_t dhcp_assigned_ip;
+
 
 
 uint16_t udp_checksum(struct ipv4_header* ip, struct udp_header* udp, uint32_t udpLength) {
@@ -44,7 +54,7 @@ uint16_t udp_checksum(struct ipv4_header* ip, struct udp_header* udp, uint32_t u
 void echo_udp(uint8_t* fullPacket){
 	struct ipv4_header* ipHead = (struct ipv4_header*)((uint8_t*)fullPacket + sizeof(struct ethernet_header));
 
-	if(ipHead->destinationAddress != this_host_ip){
+	if(ipHead->destinationAddress != this_host_ip && ipHead->destinationAddress != dhcp_assigned_ip){
 		return;
 	}
 
@@ -134,7 +144,13 @@ void send_udp(uint32_t destIp, uint16_t sourcePort, uint16_t destPort, uint8_t* 
 	ipHead.totalLength = btol16(28 + payloadLength); //ip + icmp header + payload
 	ipHead.timeToLive = 128;
 	ipHead.protocol = 17;
-	ipHead.sourceAddress = this_host_ip;
+	
+	if(dhcp_assigned_ip){
+		ipHead.sourceAddress = btol32(dhcp_assigned_ip);
+	} else {
+		ipHead.sourceAddress = this_host_ip;
+	}
+
 	ipHead.destinationAddress = destIp;
 
 	ipHead.headerChecksum = ipv4_checksum(&ipHead);
@@ -158,10 +174,19 @@ void send_udp(uint32_t destIp, uint16_t sourcePort, uint16_t destPort, uint8_t* 
 
 
 void demultiplex_udp(uint8_t* fullPacket){
+	print("DEBUG: UDP RECEIVED\n");
+	
 	struct ipv4_header* ipHead = (struct ipv4_header*)((uint8_t*)fullPacket + sizeof(struct ethernet_header));
+	if(ipHead->destinationAddress != this_host_ip && ipHead->destinationAddress != btol32(dhcp_assigned_ip)){
 
-	if(ipHead->destinationAddress != this_host_ip){
-		return;
+		if(ipHead->destinationAddress != 0xFFFFFFFF){
+			print("DEBUG: PACKET DISCARDED\n");
+			print("DEBUG: INCOMING DISCARDED PACKET IP: ");
+			print_ip(ipHead->destinationAddress);
+
+			return;
+
+		}
 	}
 
 	struct udp_header* udpHead = (struct udp_header*)((uint8_t*)ipHead + sizeof(struct ipv4_header));
@@ -169,16 +194,26 @@ void demultiplex_udp(uint8_t* fullPacket){
 	uint16_t destPort = btol16(udpHead->destPort);
 	uint32_t udpLength = btol16(udpHead->length);
 	uint32_t ipTotalLength = btol16(ipHead->totalLength);
-	
+
+	print("DEBUG: PORT NUMBERS -> SOURCE: ");
+	print_num(sourcePort);
+	print(", DEST: ");
+	print_num(destPort);
+	print("\n");
+
 	if(destPort == 7){
 		print("ECHO\n");
 		echo_udp(fullPacket);
 	} else if(sourcePort == 53){
+		print("DEBUG: DNS RECEIVED\n");
 		receive_dns(fullPacket);
-	} else if (destPort == 6900){
+	} else if(destPort == 6900){
 		// tftp port
-		print("TFTP PACKET\n");
+		//print("TFTP PACKET\n");
 		handle_tftp(udpHead);
+	} else if(destPort == 68){
+		handle_dhcp(udpHead);
+	} else if(sourcePort == 67){
 	}
 	
 }

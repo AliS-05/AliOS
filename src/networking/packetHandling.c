@@ -8,7 +8,7 @@
 #include <networking/ipv4.h>
 #include <networking/udp.h>
 #include <networking/dns.h>
-
+#include <networking/dhcp.h>
 
 extern struct ArpVector arpVector;
 struct DnsVector dnsVector;
@@ -16,8 +16,19 @@ struct DnsVector dnsVector;
 void init_networking(){
 	init_nic();
 	arpVectorInit(&arpVector);
+
+	uint32_t broadcast_ip = 
+		(uint32_t)255 << 24 |
+		(uint32_t)255 << 16 |
+		(uint32_t)255 << 8  |
+		(uint32_t)255;
+
+	uint8_t broadcast_mac[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+
+	arpVectorPush(&arpVector, broadcast_ip, broadcast_mac);
+	discover_dhcp_broadcast();
 	dnsVectorInit(&dnsVector);
-	send_initial_arp_request();
+	return;
 }
 
 void handle_ipv4(uint8_t* packetBuffer){

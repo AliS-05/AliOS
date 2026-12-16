@@ -391,6 +391,7 @@ return  ((big & 0x000000FFU) << 24) |
 	((big & 0xFF000000U) >> 24);
 }
 
+
 uint16_t ltob16(uint16_t little){
 	return (little >> 8) | (little << 8);
 }

@@ -202,7 +202,6 @@ void init_transmit_descriptors(){
 	write_reg(TCTL, tctl);
 }
 
-// returns packets transmitted ?
 uint16_t transmit_packet(uint8_t* packet_data, uint16_t length){
 	uint32_t cur_head = read_reg(TDH);
 	if(((TAIL + 1) % NUM_TRANSMIT_DESC) == cur_head){

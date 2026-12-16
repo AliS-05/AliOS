@@ -13,7 +13,7 @@ extern uint32_t bar0;
 
 struct ethernet_header {
 	uint8_t macDestination[6];
-	uint8_t macSource     [6];
+	uint8_t macSource[6];
 	uint16_t ethertype;
 } __attribute__ ((packed));
 

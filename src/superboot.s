@@ -1,7 +1,7 @@
- bits 16
-  [org 0x7c00]
+bits 16
+[org 0x7c00]
 
-  KERNEL_SECTORS equ 384        ; 196608 bytes — must match the Makefile guard/padding
+  KERNEL_SECTORS equ 384      
 
   start:
         ;init regs
@@ -61,6 +61,7 @@
         jmp .track_loop
 
   .load_done:
+	call init_vbe
         ; Enter Protected Mode
         cli
 
@@ -73,12 +74,13 @@
         or eax, 1
         mov cr0, eax
 
+
         jmp 0x08:0x8000 ; far jumping to kernel
 
   ; reads AX sectors (capped to [remaining]) from [cur_cyl]/[cur_head], starting at sector CL,
   ; into [cur_seg]:0000, then advances cur_seg and remaining
   read_chunk:
-        cmp ax, [remaining]
+	cmp ax, [remaining]
         jbe .count_ok
         mov ax, [remaining]
   .count_ok:
@@ -125,18 +127,30 @@
   cur_cyl:   dw 0
   cur_head:  dw 0
 
-  gdt_start:
-      dq 0
-  gdt_code:
-      dw 0xFFFF, 0
-      db 0, 10011010b, 11001111b, 0
-  gdt_data:
-      dw 0xFFFF, 0
-      db 0, 10010010b, 11001111b, 0
-  gdt_end:
-  gdtr:
-      dw gdt_end - gdt_start - 1
-      dd gdt_start
+gdt_start:
+	dq 0
+gdt_code:
+	dw 0xFFFF, 0
+	db 0, 10011010b, 11001111b, 0
+gdt_data:
+	dw 0xFFFF, 0
+	db 0, 10010010b, 11001111b, 0
+gdt_end:
+gdtr:
+	dw gdt_end - gdt_start - 1
+	dd gdt_start
 
-  times 510-($-$$) db 0
-  dw 0xAA55 ;marking MBR
+
+init_vbe:
+	mov ax, 0x4F02 ;set VBE mode
+	mov bx, 0x4117 ;specifying 1024x768 with 16 bits per pixel
+
+	int 0x10
+	ret
+
+times 510-($-$$) db 0
+dw 0xAA55 ;marking MBR
+
+
+
+

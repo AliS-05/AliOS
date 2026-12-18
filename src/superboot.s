@@ -142,10 +142,29 @@ gdtr:
 
 
 init_vbe:
+	push es
+	push di
+	
+	mov ax, 0
+	mov es, ax
+	mov di, 0x500
+
 	mov ax, 0x4F02 ;set VBE mode
 	mov bx, 0x4117 ;specifying 1024x768 with 16 bits per pixel
+	
 
 	int 0x10
+	
+	mov ax, 0
+	mov es, ax
+	mov di, 0x700
+	mov cx, 0x117
+
+	mov ax, 0x4F01
+	int 0x10
+
+	pop di
+	pop es
 	ret
 
 times 510-($-$$) db 0

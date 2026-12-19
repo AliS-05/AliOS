@@ -333,9 +333,13 @@ pushad
 	jne .shell_echo
 
 	;editor manages its own screen 
-	mov byte [0xB8000 + edi], al
-	mov byte ah, [vga_color]
-	mov byte [0xB8001 + edi], ah
+	movzx eax, al
+	push eax
+	call putChar
+	add esp, 4
+	;mov byte [0xB8000 + edi], al
+	;mov byte ah, [vga_color]
+	;mov byte [0xB8001 + edi], ah
 	add dword [cursor_pos], 2
 	jmp .done
 
@@ -434,10 +438,14 @@ pushad
 	je .done
 
 	sub dword [cursor_pos], 2
-	mov edi, [cursor_pos]
-	mov byte [0xB8000 + edi], ' '
-	mov ah, [vga_color]
-	mov byte [0xB8001 + edi], ah
+	push byte ' '
+	call putChar
+	add esp, 4
+	sub dword [cursor_pos], 2
+	;mov edi, [cursor_pos]
+	;mov byte [0xB8000 + edi], ' '
+	;mov ah, [vga_color]
+	;mov byte [0xB8001 + edi], ah
 	jmp .done
 
 .handle_enter:
@@ -544,21 +552,10 @@ init_screen:
 	call putChar
 	add esp, 4
 	dec ebx
-	;sub dword [cursor_pos], 2
-	;mov byte [0xB8000 + ebx], ' '
-	;mov byte ah, [vga_color]
-	;mov byte [0xB8001 + ebx], ah ;black by default 
-	;add ebx, byte 2
 	jnz .draw
 	popad
 	ret
 
-;eax = offset
-;ebx = color
-;put_pixel_vbe:
-;	mov edi, [vbe_framebuffer]
-;	mov [edi + eax], bx
-;	ret
 	
 section .bss
 	input_buffer resb 80 ;reserve 80 bytes for user inputs (line length)

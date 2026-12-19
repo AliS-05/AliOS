@@ -141,13 +141,30 @@ gdtr:
 	dd gdt_start
 
 
+;this may be crude but it works off rip so..
 init_vbe:
 	push es
 	push di
 	
+	; load font pointer
+	mov ax, 0x1130 ;vga get font information function
+	mov bh, 0x06 ;ROM 8x16 font pointer
+
+	int 0x10
+	
+	;pointer is stored in es:bp
+	xor eax, eax
+	xor ebx, ebx
+	mov ax, es ;top half es
+	shl eax, 4 ; * 16
+	mov bx, bp ;bottom half bp
+	add ax, bx
+	mov [0x900], eax
+
+
 	mov ax, 0
 	mov es, ax
-	mov di, 0x500
+	mov di, 0x500 ;destination address
 
 	mov ax, 0x4F02 ;set VBE mode
 	mov bx, 0x4117 ;specifying 1024x768 with 16 bits per pixel
@@ -157,8 +174,8 @@ init_vbe:
 	
 	mov ax, 0
 	mov es, ax
-	mov di, 0x700
-	mov cx, 0x117
+	mov di, 0x700 ;destination address
+	mov cx, 0x117 ;function
 
 	mov ax, 0x4F01
 	int 0x10

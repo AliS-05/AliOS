@@ -19,6 +19,7 @@ extern nic_irq_handle
 extern receive_packet
 extern put_pixel_vbe
 
+
 global kernel
 global init_screen
 global skip_newline
@@ -74,7 +75,7 @@ kernel:
 	mov edi, 1
 	mov esi, 0
 
-	.test_loop
+	.test_loop:
 		push dword 0xF800
 		push dword 0
 		push esi
@@ -418,12 +419,14 @@ pushad
 	pop edi
 
 	sub dword [cursor_pos], 2 ;moving cursor back one (2 bytes = 1 square)
-	mov edi, [cursor_pos];
-
-	mov byte [0xB8000 + edi], ' '
-	mov byte ah, [vga_color]
-	mov byte [0xB8001 + edi], ah
+	mov edi, [cursor_pos]
 	
+	
+	push byte ' '
+	call putChar
+	add esp, 4
+	sub dword [cursor_pos], 2
+
 	jmp .done
 
 .editor_backspace: ;need special logic for editor backspace
@@ -534,13 +537,19 @@ init_screen:
 	pushad
 
 	xor ebx, ebx
-	mov ecx, 2000
+	mov dword [cursor_pos], 0
+	mov ebx, 6144 ; 128 rows * 48 columns
 .draw:
-	mov byte [0xB8000 + ebx], ' '
-	mov byte ah, [vga_color]
-	mov byte [0xB8001 + ebx], ah ;black by default 
-	add ebx, byte 2
-	loop .draw
+	push byte ' '
+	call putChar
+	add esp, 4
+	dec ebx
+	;sub dword [cursor_pos], 2
+	;mov byte [0xB8000 + ebx], ' '
+	;mov byte ah, [vga_color]
+	;mov byte [0xB8001 + ebx], ah ;black by default 
+	;add ebx, byte 2
+	jnz .draw
 	popad
 	ret
 

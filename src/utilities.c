@@ -33,6 +33,7 @@ void init_editor_screen(uint8_t colorByte){
 	cursor_pos = 0;
 }
 
+
 void print_char(const char c){
 	if(cursor_pos >= ROWS * ROW_STRIDE)
 		return;
@@ -56,7 +57,7 @@ void blankLine(){
 	int save = cursor_pos;
 	int border = newLine(save) - 2;
 	while(cursor_pos != border){
-		print_char(' ');
+		putChar(' ');
 	}
 	cursor_pos = save;
 }
@@ -64,9 +65,6 @@ void blankLine(){
 void updateCursorPos(int newPos){
 	cursor_pos = newPos;
 }
-
-
-
 
 void print_game(const char* s1){
 	while(*s1 != '\0'){
@@ -232,11 +230,11 @@ void print_ip(uint32_t ip) {
 	bytes[3] = ip & 0xff;
 
 	print_num(bytes[0]);
-	print_char('.');
+	putChar('.');
 	print_num(bytes[1]);
-	print_char('.');
+	putChar('.');
 	print_num(bytes[2]);
-	print_char('.');
+	putChar('.');
 	print_num(bytes[3]);
 }
 

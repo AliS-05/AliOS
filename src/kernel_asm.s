@@ -18,7 +18,7 @@ extern moveRight
 extern nic_irq_handle
 extern receive_packet
 extern put_pixel_vbe
-
+extern draw_glyph
 
 global kernel
 global init_screen
@@ -197,6 +197,12 @@ syscall_handler:
 	cmp eax, 1
 	je syscall_print
 
+	cmp eax, 2
+	je syscall_draw_glyph
+	
+	cmp eax, 3
+	je syscall_put_char
+
 	syscall_unknown:
 		push unknown_syscall
 		call print
@@ -209,9 +215,57 @@ syscall_handler:
 		call print
 		add esp, 4
 		iretd
-	
+	;created for use for snake game to be ported to vbe, need a way to draw colored characters in vbe
+	;syntax is 
+	;push bg
+	;push fg
+	;push y
+	;push x
+	;push c (c = character to draw)
+	syscall_draw_glyph:
+	;int 0x80 pushes a 12 byte struct onto the stack, pushad pushes 32 bytes
+	;each push decrements esp by 4 thus esp + 60 is where 'bg' starts (bytes 60-63)
+		pushad
+		push dword [esp + 60] ;bg
+		push dword [esp + 60] ;fg
+		push dword [esp + 60] ;y
+		push dword [esp + 60] ;x
+		push dword [esp + 60] ;c
+		call draw_glyph
+		add esp, 20
+		popad
+		;idk this works
+		push eax
+		mov eax, [esp + 4] ;eip
+		mov [esp + 24], eax
+		mov eax, [esp + 8] ;cs
+		mov [esp + 28], eax
+		mov eax, [esp + 12] ;eflags
+		mov [esp + 32], eax
+		pop eax
+		add esp, 20
+		iretd
+	;expects user to call push dword {char}
+	syscall_put_char:
+		pushad
+		push dword [esp + 44]
+		call putChar
+		add esp, 4
+		popad
+
+		push eax
+		mov eax, [esp + 12] ;eflags
+		mov [esp + 16], eax
+		mov eax, [esp + 8] ;cs
+		mov [esp + 12], eax
+		mov eax, [esp + 4] ;eip
+		mov [esp + 8], eax
+		pop eax
+		add esp, 4
+		iretd
+
 keyboard_handler:
-pushad
+	pushad
         ;cld
         mov ax, 0x10
         mov ds, ax

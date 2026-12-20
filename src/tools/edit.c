@@ -4,7 +4,7 @@
 #include <core/memory.h>
 #include <fs/fat16.h>
 #include <fs/fs.h>
-
+#include <graphics/graphics.h>
 //color reference
 
 //0x0 Black		0x8 Dark Gray
@@ -121,21 +121,21 @@ void scroll_to_cursor(){
 }
 
 void redraw(uint8_t color) {
-	volatile unsigned char* vga = (volatile unsigned char*)0xB8000;
 	for(int i = 0; i < VISIBLE_ROWS; i++){
 		int buf_row = edTop + i;  // buffer line shown on screen row i
+		cursor_pos = i * ROW_STRIDE;
 		for(int j = 0; j < EDITOR_COLS; j++){
-			int vga_pos = (i * 160) + j * 2;
-			vga[vga_pos] = (buf_row < num_lines) ? (lines[buf_row][j] ?: ' ') : ' ';
+			char ch = (buf_row < num_lines) ? (lines[buf_row][j] ?: ' ') : ' ';
 
 			if(buf_row == cursor_row && j == cursor_col && editor_mode == MODE_NORMAL){
-				vga[vga_pos + 1] = 0xF0;  // inverted cursor block in normal mode
+				draw_glyph(ch, j * 8, i * 16, TEXT_BG, TEXT_FG);  // inverted cursor block
+				cursor_pos += 2;
 			} else {
-				vga[vga_pos + 1] = color;
+				print_char(ch);
 			}
 		}
 	}
-	cursor_pos = (cursor_row - edTop) * 160 + cursor_col * 2;
+	cursor_pos = (cursor_row - edTop) * ROW_STRIDE + cursor_col * 2;
 }
 
 extern void edit_loop(const char* filename, const char* extension) {
@@ -290,10 +290,6 @@ extern void edit_loop(const char* filename, const char* extension) {
 	   }
 	}
 
-	// Hand the terminal back as we found it: restore its color, drop the cursor on
-	// the shell's prompt line, and repaint history from the (untouched) scrollback.
-	// Landing at the line start means the shell's automatic prompt reprint overwrites
-	// the old prompt instead of duplicating it.
 	in_editor = 0;
 	vga_color = oldColor;
 	cursor_pos = (oldCursorPos / 160) * 160;

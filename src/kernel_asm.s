@@ -17,6 +17,8 @@ extern moveLeft
 extern moveRight
 extern nic_irq_handle
 extern receive_packet
+extern put_pixel_vbe
+extern draw_glyph
 
 global kernel
 global init_screen
@@ -38,6 +40,9 @@ global editor_mode
 global editor_filename
 global editor_extension
 global program_running
+global vbe_framebuffer
+global vga_font_pointer
+
 
 kernel:
 	mov ax, 0x10
@@ -48,19 +53,39 @@ kernel:
 	mov gs, ax
 	mov esp, 0x90000
 
-	mov edi, bss_start    ; start address
+	mov edi, bss_start ; start address
 	mov ecx, bss_end
-	sub ecx, edi          ; ecx = size
-	xor eax, eax		; AL = 0
-	rep stosb             ; write ECX zeros to [EDI]
+	sub ecx, edi ; ecx = size
+	xor eax, eax ; AL = 0
+	rep stosb ; write ECX zeros to [EDI]
 	lidt [idtr]
+
+
+	;VESA function 1 result struct is stored here, 40 byte offset is pointer to framebuffer
+	mov edx, [0x728]
+	mov dword [vbe_framebuffer], edx 
+	
+	mov edx, [0x900]
+	mov dword [vga_font_pointer], edx
 
 	cli
 	;call setup_idt
 	call remap_pic
-	call init_screen
+	;call init_screen
+	mov edi, 1
+	mov esi, 0
+
+	.test_loop:
+		push dword 0xF800
+		push dword 0
+		push esi
+		call put_pixel_vbe
+		add esp, 12
+		inc esi
+		dec edi
+		jnz .test_loop
 	sti
-	
+
 	;prints command prompt
 	call kernel_main
 	;jmp $
@@ -172,6 +197,12 @@ syscall_handler:
 	cmp eax, 1
 	je syscall_print
 
+	cmp eax, 2
+	je syscall_draw_glyph
+	
+	cmp eax, 3
+	je syscall_put_char
+
 	syscall_unknown:
 		push unknown_syscall
 		call print
@@ -184,9 +215,57 @@ syscall_handler:
 		call print
 		add esp, 4
 		iretd
-	
+	;created for use for snake game to be ported to vbe, need a way to draw colored characters in vbe
+	;syntax is 
+	;push bg
+	;push fg
+	;push y
+	;push x
+	;push c (c = character to draw)
+	syscall_draw_glyph:
+	;int 0x80 pushes a 12 byte struct onto the stack, pushad pushes 32 bytes
+	;each push decrements esp by 4 thus esp + 60 is where 'bg' starts (bytes 60-63)
+		pushad
+		push dword [esp + 60] ;bg
+		push dword [esp + 60] ;fg
+		push dword [esp + 60] ;y
+		push dword [esp + 60] ;x
+		push dword [esp + 60] ;c
+		call draw_glyph
+		add esp, 20
+		popad
+		;idk this works 
+		push eax
+		mov eax, [esp + 4] ;eip
+		mov [esp + 24], eax
+		mov eax, [esp + 8] ;cs
+		mov [esp + 28], eax
+		mov eax, [esp + 12] ;eflags
+		mov [esp + 32], eax
+		pop eax
+		add esp, 20
+		iretd
+	;expects user to call push dword {char}
+	syscall_put_char:
+		pushad
+		push dword [esp + 44]
+		call putChar
+		add esp, 4
+		popad
+
+		push eax
+		mov eax, [esp + 12] ;eflags
+		mov [esp + 16], eax
+		mov eax, [esp + 8] ;cs
+		mov [esp + 12], eax
+		mov eax, [esp + 4] ;eip
+		mov [esp + 8], eax
+		pop eax
+		add esp, 4
+		iretd
+
 keyboard_handler:
-pushad
+	pushad
         ;cld
         mov ax, 0x10
         mov ds, ax
@@ -308,9 +387,13 @@ pushad
 	jne .shell_echo
 
 	;editor manages its own screen 
-	mov byte [0xB8000 + edi], al
-	mov byte ah, [vga_color]
-	mov byte [0xB8001 + edi], ah
+	movzx eax, al
+	push eax
+	call putChar
+	add esp, 4
+	;mov byte [0xB8000 + edi], al
+	;mov byte ah, [vga_color]
+	;mov byte [0xB8001 + edi], ah
 	add dword [cursor_pos], 2
 	jmp .done
 
@@ -394,12 +477,14 @@ pushad
 	pop edi
 
 	sub dword [cursor_pos], 2 ;moving cursor back one (2 bytes = 1 square)
-	mov edi, [cursor_pos];
-
-	mov byte [0xB8000 + edi], ' '
-	mov byte ah, [vga_color]
-	mov byte [0xB8001 + edi], ah
+	mov edi, [cursor_pos]
 	
+	
+	push byte ' '
+	call putChar
+	add esp, 4
+	sub dword [cursor_pos], 2
+
 	jmp .done
 
 .editor_backspace: ;need special logic for editor backspace
@@ -407,10 +492,14 @@ pushad
 	je .done
 
 	sub dword [cursor_pos], 2
-	mov edi, [cursor_pos]
-	mov byte [0xB8000 + edi], ' '
-	mov ah, [vga_color]
-	mov byte [0xB8001 + edi], ah
+	push byte ' '
+	call putChar
+	add esp, 4
+	sub dword [cursor_pos], 2
+	;mov edi, [cursor_pos]
+	;mov byte [0xB8000 + edi], ' '
+	;mov ah, [vga_color]
+	;mov byte [0xB8001 + edi], ah
 	jmp .done
 
 .handle_enter:
@@ -510,18 +599,22 @@ init_screen:
 	pushad
 
 	xor ebx, ebx
-	mov ecx, 2000
+	mov dword [cursor_pos], 0
+	mov ebx, 6144 ; 128 rows * 48 columns
 .draw:
-	mov byte [0xB8000 + ebx], ' '
-	mov byte ah, [vga_color]
-	mov byte [0xB8001 + ebx], ah ;black by default 
-	add ebx, byte 2
-	loop .draw
+	push byte ' '
+	call putChar
+	add esp, 4
+	dec ebx
+	jnz .draw
 	popad
 	ret
 
+	
 section .bss
 	input_buffer resb 80 ;reserve 80 bytes for user inputs (line length)
+	vbe_framebuffer resb 4 ;4 byte pointer at 0x700
+	vga_font_pointer resb 4 ;4 byte pointer at 0x900-0x903
 section .data
 	cursor_pos dd 0
 	buffer_pos dd 0

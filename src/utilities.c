@@ -1,6 +1,8 @@
 #include <core/utilities.h>
 #include <core/string.h>
 #include <core/memory.h>
+#include <graphics/graphics.h>
+
 extern int cursor_pos;
 extern int buffer_pos;
 extern unsigned char skip_newline; //1 byte
@@ -12,39 +14,36 @@ extern void print(const char* str);
 extern uint8_t vga_color;
 extern void putChar(char c);
 
-char terminalScrollBuffer[1000][80] = {0};  
+extern uint16_t* vbe_framebuffer;
+
+char terminalScrollBuffer[1000][COLS] = {0};  
 int terminalScrollPosition = 0; 
 int scrollView = 0;  
 
 void init_editor_screen(uint8_t colorByte){
 	memset(terminalScrollBuffer, 0, sizeof(terminalScrollBuffer));
-	vga_color = colorByte;
-	int pos = 0;
-	unsigned char* vga = (unsigned char*)0xB8000;
-	for(int i = 0; i < 2000; i++){
-		vga[pos] = ' ';
-		vga[pos+1] = colorByte;
-		pos += 2;
-	}
+	init_screen();
 	cursor_pos = 0;
+	skip_newline = 1;
 }
 
+
 void print_char(const char c){
-	if(cursor_pos >= 4000) return;
-	volatile unsigned char* vga = (volatile unsigned char*)0xB8000;
-	vga[cursor_pos] = (unsigned char)c;
-	vga[cursor_pos+1] = vga_color;
+	if(cursor_pos >= ROWS * ROW_STRIDE)
+		return;
+
+	int row = cursor_pos / ROW_STRIDE;
+	int col = (cursor_pos / 2) % COLS;
+	draw_glyph(c, col * 8, row * 16, TEXT_FG, TEXT_BG);
 	cursor_pos += 2;
 }
 
 int newLine(int cursor_pos){
-	int next_line = (((cursor_pos / 160) + 1) * 160);
-	return next_line;
+	return ((cursor_pos / ROW_STRIDE) + 1) * ROW_STRIDE;
 }
 
-//returns cursor_pos to beginning of current line
 int beginningOfLine(int cursor_pos){
-	return (cursor_pos / 160) * 160;
+	return (cursor_pos / ROW_STRIDE) * ROW_STRIDE;
 }
 
 //blanks out current line and returns you to your original position
@@ -52,7 +51,7 @@ void blankLine(){
 	int save = cursor_pos;
 	int border = newLine(save) - 2;
 	while(cursor_pos != border){
-		print_char(' ');
+		putChar(' ');
 	}
 	cursor_pos = save;
 }
@@ -60,9 +59,6 @@ void blankLine(){
 void updateCursorPos(int newPos){
 	cursor_pos = newPos;
 }
-
-
-
 
 void print_game(const char* s1){
 	while(*s1 != '\0'){
@@ -75,35 +71,32 @@ void print_game(const char* s1){
 }
 
 void renderWindow(int top){
-	volatile unsigned char* vga = (volatile unsigned char*)0xB8000;
-	int p = 0;
-	for(int line = 0; line < 25; line++){
-		for(int col = 0; col < 80; col++){
+	for(int line = 0; line < ROWS; line++){
+		for(int col = 0; col < COLS; col++){
 			char c = terminalScrollBuffer[top + line][col];
-			if(c == '\0' || c == '\n') c = ' ';
-			vga[p]   = (unsigned char)c;
-			vga[p+1] = vga_color;
-			p += 2;
+			if(c == '\0' || c == '\n')
+				c = ' ';
+			draw_glyph(c, col * 8, line * 16, TEXT_FG, TEXT_BG);
 		}
 	}
 }
 
 void putChar(char c){
-	if(scrollView != 0){                    
+	if(scrollView != 0){
 		scrollView = 0;
 		renderWindow(terminalScrollPosition);
 	}
 	if(c == '\n'){
-		if(cursor_pos / 160 >= 24){     
+		if(cursor_pos / ROW_STRIDE >= ROWS - 1){
 			terminalScrollPosition++;
 			renderWindow(terminalScrollPosition);
-			cursor_pos = 24 * 160;
+			cursor_pos = (ROWS - 1) * ROW_STRIDE;
 		} else {
 			cursor_pos = newLine(cursor_pos);
 		}
 	} else {
-		int row = cursor_pos / 160;
-		int col = (cursor_pos / 2) % 80;
+		int row = cursor_pos / ROW_STRIDE;
+		int col = (cursor_pos / 2) % COLS;
 		terminalScrollBuffer[terminalScrollPosition + row][col] = c;
 		print_char(c);
 	}
@@ -196,7 +189,8 @@ void print_addr(uintptr_t addr) {
 }
 
 void print_byte(unsigned char b){
-	if(cursor_pos >= 3998) return;
+	if(cursor_pos >= ROWS * ROW_STRIDE - 2) 
+		return;
 	print_hex8(b);
 	print(" ");
 }
@@ -230,11 +224,11 @@ void print_ip(uint32_t ip) {
 	bytes[3] = ip & 0xff;
 
 	print_num(bytes[0]);
-	print_char('.');
+	putChar('.');
 	print_num(bytes[1]);
-	print_char('.');
+	putChar('.');
 	print_num(bytes[2]);
-	print_char('.');
+	putChar('.');
 	print_num(bytes[3]);
 }
 

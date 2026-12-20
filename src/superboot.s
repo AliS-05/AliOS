@@ -1,7 +1,7 @@
- bits 16
-  [org 0x7c00]
+bits 16
+[org 0x7c00]
 
-  KERNEL_SECTORS equ 384        ; 196608 bytes — must match the Makefile guard/padding
+  KERNEL_SECTORS equ 384      
 
   start:
         ;init regs
@@ -61,6 +61,7 @@
         jmp .track_loop
 
   .load_done:
+	call init_vbe
         ; Enter Protected Mode
         cli
 
@@ -73,12 +74,13 @@
         or eax, 1
         mov cr0, eax
 
+
         jmp 0x08:0x8000 ; far jumping to kernel
 
   ; reads AX sectors (capped to [remaining]) from [cur_cyl]/[cur_head], starting at sector CL,
   ; into [cur_seg]:0000, then advances cur_seg and remaining
   read_chunk:
-        cmp ax, [remaining]
+	cmp ax, [remaining]
         jbe .count_ok
         mov ax, [remaining]
   .count_ok:
@@ -125,18 +127,66 @@
   cur_cyl:   dw 0
   cur_head:  dw 0
 
-  gdt_start:
-      dq 0
-  gdt_code:
-      dw 0xFFFF, 0
-      db 0, 10011010b, 11001111b, 0
-  gdt_data:
-      dw 0xFFFF, 0
-      db 0, 10010010b, 11001111b, 0
-  gdt_end:
-  gdtr:
-      dw gdt_end - gdt_start - 1
-      dd gdt_start
+gdt_start:
+	dq 0
+gdt_code:
+	dw 0xFFFF, 0
+	db 0, 10011010b, 11001111b, 0
+gdt_data:
+	dw 0xFFFF, 0
+	db 0, 10010010b, 11001111b, 0
+gdt_end:
+gdtr:
+	dw gdt_end - gdt_start - 1
+	dd gdt_start
 
-  times 510-($-$$) db 0
-  dw 0xAA55 ;marking MBR
+
+;this may be crude but it works off rip so..
+init_vbe:
+	push es
+	push di
+	
+	; load font pointer
+	mov ax, 0x1130 ;vga get font information function
+	mov bh, 0x06 ;ROM 8x16 font pointer
+
+	int 0x10
+	
+	;pointer is stored in es:bp
+	xor eax, eax
+	xor ebx, ebx
+	mov ax, es ;top half es
+	shl eax, 4 ; * 16
+	mov bx, bp ;bottom half bp
+	add ax, bx
+	mov [0x900], eax
+
+
+	mov ax, 0
+	mov es, ax
+	mov di, 0x500 ;destination address
+
+	mov ax, 0x4F02 ;set VBE mode
+	mov bx, 0x4117 ;specifying 1024x768 with 16 bits per pixel
+	
+
+	int 0x10
+	
+	mov ax, 0
+	mov es, ax
+	mov di, 0x700 ;destination address
+	mov cx, 0x117 ;function
+
+	mov ax, 0x4F01
+	int 0x10
+
+	pop di
+	pop es
+	ret
+
+times 510-($-$$) db 0
+dw 0xAA55 ;marking MBR
+
+
+
+

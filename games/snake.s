@@ -21,6 +21,8 @@ section .text
 start:
 	pushad
 	cld
+	call init_screen
+	call draw_border
 	call spawn_apple
 	call mainLoop
 .returnToShell:
@@ -113,7 +115,9 @@ update_position:
 
 	movzx ecx, byte [score]
 	test ecx, ecx
+	jz .save_head
 	jz .move_head ; score = 0
+
 
 .shift_loop:
 	;each segment is 8 bytes
@@ -126,6 +130,7 @@ update_position:
 
 	loop .shift_loop
 	
+.save_head:
 	mov eax, [xPos]
 	mov [body], eax
 	mov eax, [yPos]
@@ -164,14 +169,22 @@ update_position:
 	ret
 
 draw_player:
-	call init_screen
-	call draw_border
-	
 	movzx ecx, byte [score]
+	mov eax, [body + ecx*8 + 4] ;old tail y
+	imul eax, 16
+	mov ebx, [body + ecx*8] ;old tail x
+	imul ebx, 8
+
+	push 0x0000 ;bg color black
+	push 0x0000 ;fg color black
+	push eax
+	push ebx
+	push ' ' ;erase tail
+	mov eax, 2
+	int 0x80
 
 	mov eax, [yPos]
 	imul eax, 16 ;scale y pos by 16 for font
-
 	mov ebx, [xPos]
 	imul ebx, 8 ;scale x by 8 for font
 
@@ -179,11 +192,10 @@ draw_player:
 	push 0x07E0 ;green foreground
 	push eax
 	push ebx
-	push '@' ;snake body character
-	
+	push '@' ;snake head character
 	mov eax, 2
 	int 0x80
-	
+
 	movzx ecx, byte [score]
 	test ecx, ecx
 	jz .done ; score = 0

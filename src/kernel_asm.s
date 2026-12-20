@@ -234,7 +234,7 @@ syscall_handler:
 		call draw_glyph
 		add esp, 20
 		popad
-		;idk this works
+		;idk this works 
 		push eax
 		mov eax, [esp + 4] ;eip
 		mov [esp + 24], eax

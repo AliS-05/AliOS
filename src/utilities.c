@@ -34,7 +34,7 @@ void print_char(const char c){
 
 	int row = cursor_pos / ROW_STRIDE;
 	int col = (cursor_pos / 2) % COLS;
-	draw_glyph(c, col * 8, row * 16, TEXT_FG, TEXT_BG);
+	draw_glyph(c, col * 8, row * 16, color_fg, color_bg);
 	cursor_pos += 2;
 }
 
@@ -76,7 +76,7 @@ void renderWindow(int top){
 			char c = terminalScrollBuffer[top + line][col];
 			if(c == '\0' || c == '\n')
 				c = ' ';
-			draw_glyph(c, col * 8, line * 16, TEXT_FG, TEXT_BG);
+			draw_glyph(c, col * 8, line * 16, color_fg, color_bg);
 		}
 	}
 }

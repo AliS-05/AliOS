@@ -128,7 +128,7 @@ void redraw(uint8_t color) {
 			char ch = (buf_row < num_lines) ? (lines[buf_row][j] ?: ' ') : ' ';
 
 			if(buf_row == cursor_row && j == cursor_col && editor_mode == MODE_NORMAL){
-				draw_glyph(ch, j * 8, i * 16, TEXT_BG, TEXT_FG);  // inverted cursor block
+				draw_glyph(ch, j * 8, i * 16, color_bg, color_fg);  // inverted cursor block
 				cursor_pos += 2;
 			} else {
 				print_char(ch);

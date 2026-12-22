@@ -26,7 +26,7 @@ void print_welcome_banner() {
 }
 
 extern void kernel_main(){
-	//init_networking();
+	init_networking();
 	//init_fat16_filesystem();
 	print_welcome_banner();
 	print(shell_prompt);

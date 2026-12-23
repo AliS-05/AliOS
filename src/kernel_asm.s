@@ -1,5 +1,7 @@
 bits 32
 
+; kernel origin is at 0x8000, stack is at 0x90000 and grows downwards
+
 extern bss_start
 extern bss_end
 extern kernel_main
@@ -19,6 +21,7 @@ extern nic_irq_handle
 extern receive_packet
 extern put_pixel_vbe
 extern draw_glyph
+extern init_paging
 
 global kernel
 global init_screen
@@ -71,20 +74,10 @@ kernel:
 	cli
 	;call setup_idt
 	call remap_pic
-	;call init_screen
-	mov edi, 1
-	mov esi, 0
-
-	.test_loop:
-		push dword 0xF800
-		push dword 0
-		push esi
-		call put_pixel_vbe
-		add esp, 12
-		inc esi
-		dec edi
-		jnz .test_loop
 	sti
+	
+	call init_paging
+	call activate_paging
 
 	;prints command prompt
 	call kernel_main
@@ -452,10 +445,10 @@ keyboard_handler:
 
 
 .done:
-    mov al, 0x20 ;telling pic we received the message
-    out 0x20, al
-    popad
-    iretd
+	mov al, 0x20 ;telling pic we received the message
+	out 0x20, al
+	popad
+	iretd
 
 .handle_backspace:
 
@@ -608,6 +601,14 @@ init_screen:
 	dec ebx
 	jnz .draw
 	popad
+	ret
+
+activate_paging:
+	mov eax, 0x100000
+	mov cr3, eax
+	mov eax, cr0
+	or eax, 0x80000001
+	mov cr0, eax
 	ret
 
 	

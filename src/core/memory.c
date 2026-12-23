@@ -7,8 +7,8 @@ void* malloc(uint32_t size) {
 
 	if (first_call) {
 		// First time: set up initial block
-		struct MemoryBlock* initial = (struct MemoryBlock*)0x100000; //this might need to be static, actually no ? can we just cast memblock in seperate scopes and still access further nodes?
-		initial->size = (size_t)1048576 - sizeof(struct MemoryBlock);
+		struct MemoryBlock* initial = (struct MemoryBlock*)0x1000000; //this might need to be static, actually no ? can we just cast memblock in seperate scopes and still access further nodes?
+		initial->size = (size_t)(16 * 1024 * 1024) - sizeof(struct MemoryBlock); //16 mb heap
 		initial->available = 0;
 		initial->next = NULL;
 		initial->prev = NULL;
@@ -16,7 +16,7 @@ void* malloc(uint32_t size) {
 	}
 
 	// Now do malloc logic starting from 0x100000
-	struct MemoryBlock* current = (struct MemoryBlock*)0x100000;
+	struct MemoryBlock* current = (struct MemoryBlock*)0x1000000;
 	while(current != NULL){//ie until the first suitable block
 		//if statement to check for size ?
 		if(current->available == 0 && current->size >= size + sizeof(struct MemoryBlock) + 1){
@@ -85,7 +85,7 @@ int memcmp(void* mem1, void* mem2, size_t n){
 
 void* aligned_malloc(uint32_t size, uint32_t alignment){
 	//this is exactly the same as malloc except i calculate the 
-	struct MemoryBlock* current = (struct MemoryBlock*)0x100000;
+	struct MemoryBlock* current = (struct MemoryBlock*)0x1000000;
 	uint32_t aligned_addr;
 	while(current != NULL){
 		if(current->available == 0 && current->size >= size + alignment){
@@ -116,6 +116,7 @@ void* aligned_malloc(uint32_t size, uint32_t alignment){
 	}
 	return NULL;
 }
+
 
 //NOTE this might break if aligned_malloc is used since metaData placement will be off
 void* realloc(void* ptr, size_t newSize){

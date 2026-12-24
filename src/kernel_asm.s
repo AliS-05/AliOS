@@ -83,21 +83,21 @@ kernel:
 	call kernel_main
 	;jmp $
 	.idle:
-	    sti
-	    hlt
-	    cmp byte [enter_editor_flag], 1
-	    jne .idle
-	    mov byte [enter_editor_flag], 0
+		sti
+		hlt
+		cmp byte [enter_editor_flag], 1
+		jne .idle
+		mov byte [enter_editor_flag], 0
 
-	    push dword editor_extension 
-	    push dword editor_filename
-	    call edit_loop
-	    add esp, 8
-	    ; restore shell after editor exits
-	    push shell_prompt
-	    call print
-	    add esp, 4
-	    jmp .idle
+		push dword editor_extension 
+		push dword editor_filename
+		call edit_loop
+		add esp, 8
+		; restore shell after editor exits
+		push shell_prompt
+		call print
+		add esp, 4
+		jmp .idle
 
 remap_pic:
 	; Remap PIC
@@ -132,7 +132,17 @@ remap_pic:
 	ret
 
 idt_start:
-	times 32 dq 0 ; Exceptions
+	;0 - 0xD
+	times 0xE dq 0
+	; page fault, 0xE
+	dw page_fault_handler, 0x08
+	db 0, 10001110b ;NOTE im not sure if this needs to be an interrupt gate or a trap gate
+	dw 0
+	; 0xF - 0x1F (31)
+	times 0x11 dq 0
+
+	;times 32 dq 0 ; Exceptions
+
 	;int 0x20 timer
 	dw timer_handler
 	dw 0x08
@@ -164,6 +174,16 @@ idt_end:
 idtr:
 	dw idt_end - idt_start - 1
 	dd idt_start
+
+page_fault_handler:
+	; a page fault results in a 32 bit error code being pushed onto the stack
+	pushad
+	mov eax, [esp + 32] ;error code
+	;push page_fault_message
+	;call print
+	popad
+	pop eax
+	iretd
 
 timer_handler:
 	push eax
@@ -629,7 +649,9 @@ section .data
 	help_response db "Supported Commands: clear, reboot, echo, calc", 0
 	unknown_response db "Unknown Command. Try typing 'help'", 0
 	unknown_syscall db "Unknown syscall", 0
-
+	page_fault_message db "PAGE FAULT HANDLER ACTIVATED\n", 0
+	
+	;variables
 	shift_pressed db 0
 	ctrl_pressed db 0
 	ext_prefix db 0

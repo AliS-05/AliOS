@@ -164,28 +164,28 @@ char* ntos(uint32_t value, char* buf, uint32_t base)
 
 
 void print_hex_n(unsigned int value, int nibbles) {
-    const char* hex = "0123456789ABCDEF";
-    for (int i = nibbles - 1; i >= 0; i--) {
-        unsigned int digit = (value >> (i * 4)) & 0xF;
-        putChar(hex[digit]);
-    }
+	const char* hex = "0123456789ABCDEF";
+	for (int i = nibbles - 1; i >= 0; i--) {
+		unsigned int digit = (value >> (i * 4)) & 0xF;
+		putChar(hex[digit]);
+	}
 }
 
 void print_hex8(unsigned char v) {
-    print_hex_n(v, 2);
+	print_hex_n(v, 2);
 }
 
 void print_hex16(unsigned short v) {
-    print_hex_n(v, 4);
+	print_hex_n(v, 4);
 }
 
 void print_hex32(unsigned int v) {
-    print_hex_n(v, 8);
+	print_hex_n(v, 8);
 }
 
 void print_addr(uintptr_t addr) {
-    print("0x");
-    print_hex32((unsigned int)addr);
+	print("0x");
+	print_hex32((unsigned int)addr);
 }
 
 void print_byte(unsigned char b){
@@ -195,8 +195,7 @@ void print_byte(unsigned char b){
 	print(" ");
 }
 
-void print_num(uint32_t num)
-{
+void print_num(uint32_t num){
 	char buf[11];
 	int i = 0;
 
@@ -265,14 +264,14 @@ boolean isalnum(char c){
 uintptr_t stoh(const char* str){ //string to hex
 	uintptr_t res = 0;
 	while(*str == ' ') str++;
-	
+
 	str++; //skipping lead zero
 	if(*str != 'x' && *str != 'X'){
 		return 0; //what do we return for error? cant be -1
 	}
 
 	str++;
-	
+
 	while(isHex(*str)){
 		res = res * 16 + (*str - '0');
 		str++;
@@ -284,12 +283,12 @@ int atoi(const char* str){ //converts a string to an integer
 	int res = 0;
 	while(*str == ' ') str++;
 	int sign = 1;
-	
+
 	if(*str == '-'){
 		sign = -1;
 		str++;
 	}
-	
+
 	while (isDigit(*str)) {
 		res = res * 10 + (*str - '0'); // considers digit place and adds ones place
 		str++;
@@ -347,7 +346,7 @@ char* token(char* str, const char delim){ //basically strtok
 	if(str != NULL){ //if str == NULL we want to token the same string again
 		saved_pos = str;
 	}
-	
+
 	if(saved_pos == NULL) return NULL;
 
 	char* token_start = saved_pos;
@@ -379,10 +378,10 @@ uint16_t btol16(uint16_t big){
 }
 
 uint32_t btol32(uint32_t big){
-return  ((big & 0x000000FFU) << 24) |
-	((big & 0x0000FF00U) << 8)  |
-	((big & 0x00FF0000U) >> 8)  |
-	((big & 0xFF000000U) >> 24);
+	return  ((big & 0x000000FFU) << 24) |
+		((big & 0x0000FF00U) << 8)  |
+		((big & 0x00FF0000U) >> 8)  |
+		((big & 0xFF000000U) >> 24);
 }
 
 
@@ -392,7 +391,7 @@ uint16_t ltob16(uint16_t little){
 
 uint32_t ltob32(uint32_t little){
 	return ((little & 0x000000FFU) << 24) |
-	       ((little & 0x0000FF00U) << 8)  |
-	       ((little & 0x00FF0000U) >> 8)  |
-	       ((little & 0xFF000000U) >> 24);
+		((little & 0x0000FF00U) << 8)  |
+		((little & 0x00FF0000U) >> 8)  |
+		((little & 0xFF000000U) >> 24);
 }

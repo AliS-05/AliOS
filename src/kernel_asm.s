@@ -22,6 +22,8 @@ extern receive_packet
 extern put_pixel_vbe
 extern draw_glyph
 extern init_paging
+extern handle_page_fault
+
 
 global kernel
 global init_screen
@@ -175,14 +177,16 @@ idtr:
 	dw idt_end - idt_start - 1
 	dd idt_start
 
+
+; a page fault results in a 32 bit error code being pushed onto the stack
 page_fault_handler:
-	; a page fault results in a 32 bit error code being pushed onto the stack
 	pushad
-	mov eax, [esp + 32] ;error code
-	;push page_fault_message
-	;call print
+	push dword [esp + 32] ;error code
+
+	call handle_page_fault
+	add esp, 4
 	popad
-	pop eax
+	add esp, 4
 	iretd
 
 timer_handler:

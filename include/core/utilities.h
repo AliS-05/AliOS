@@ -45,6 +45,7 @@ void print_hex8(unsigned char b);
 void print_hex16(unsigned short b);
 void print_hex32(unsigned int b);
 void print_addr(uintptr_t addr);
+void print_num(uint32_t num);
 void print_byte(unsigned char b);
 void print_ip(uint32_t ip);
 

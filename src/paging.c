@@ -1,8 +1,8 @@
 #include <paging.h>
+#include <core/utilities.h>
 
-void allocate_physical_frame(uint32_t error_code){
-	return;
-}
+uint32_t frame_number = 0;
+uint32_t base_physical_address = 0x1000000;
 
 void init_page_tables(){
 	struct PageTable* page_table = (struct PageTable*)0x101000;
@@ -46,8 +46,49 @@ void init_page_directory(){
 	return;
 }
 
+
 void init_paging() {
 	init_page_directory();
 	init_page_tables();
+	return;
+}
+
+uint32_t next_frame(){
+	return base_physical_address + (frame_number++ * 4096);
+}
+
+void allocate_physical_frame(uint32_t error_code){
+	//read address from cr2 register
+	uint32_t addr;
+	__asm__ volatile ("mov %%cr2, %0" : "=r" (addr));
+	
+	//high 10 bits
+	uint16_t directory_index = addr >> 22;
+	//mid 10 bits
+	uint16_t page_table_index = (addr >> 12) & 0x3FF;
+	//bottom 12 bits
+	uint16_t offset = addr | 0x00000FFF;
+
+
+	struct PageDirectory* page_directory = (struct PageDirectory*)0x100000;
+
+	struct PageTable* page_table = (struct PageTable*)((page_directory->page_directory_entries[directory_index].flags) & 0xFFFFF000);
+	
+	uint32_t physical_base = next_frame();
+	print("From Page Fault Handler: Allocated Virtual Address { ");
+	print_addr(addr);
+	print(" } Physical Address { ");
+	print_addr(physical_base);
+	print(" }\n");
+
+	page_table->page_table_entries[page_table_index].flags = physical_base | 0x7; //present, r/w, user
+
+	return;
+}
+
+
+void handle_page_fault(uint32_t error_code){
+	print_num(error_code);
+	allocate_physical_frame(error_code);
 	return;
 }

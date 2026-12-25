@@ -2,6 +2,8 @@
 #include <core/memory.h>
 
 static short first_call = 1;
+static short k_first_call = 1;
+
 void* malloc(uint32_t size) {
 	//static char* heap_ptr = (char*)0x100000;
 
@@ -18,7 +20,7 @@ void* malloc(uint32_t size) {
 	// Now do malloc logic starting from 0x100000
 	struct MemoryBlock* current = (struct MemoryBlock*)0x1000000;
 	while(current != NULL){//ie until the first suitable block
-		//if statement to check for size ?
+			       //if statement to check for size ?
 		if(current->available == 0 && current->size >= size + sizeof(struct MemoryBlock) + 1){
 			//we want to return current and create a new header AFTER current that gives us access to the rest of the heap
 			struct MemoryBlock* block = (struct MemoryBlock*)((char*)current + sizeof(struct MemoryBlock) + size);
@@ -27,7 +29,7 @@ void* malloc(uint32_t size) {
 			block->available = 0; //its available
 			block->next = current->next;
 			block->prev = current;
-			
+
 			if(current->next != NULL){
 				current->next->prev = block;
 			}
@@ -37,13 +39,89 @@ void* malloc(uint32_t size) {
 			current->next = block;
 			return (void*)((char*)current + sizeof(struct MemoryBlock));
 		}
-		
+
 		current = current->next;
 	}
 
 	//no suitable block found
 	return NULL;
 }
+
+void* kmalloc(uint32_t size) {
+	if(k_first_call){
+		// First time: set up initial block
+		struct MemoryBlock* initial = (struct MemoryBlock*)0x501000;
+		initial->size = (size_t)(0x1000000 - 0x501000) - sizeof(struct MemoryBlock); 
+		initial->available = 0;
+		initial->next = NULL;
+		initial->prev = NULL;
+		k_first_call = 0;
+	}
+
+	struct MemoryBlock* current = (struct MemoryBlock*)0x501000;
+	while(current != NULL){//ie until the first suitable block
+			       //if statement to check for size ?
+		if(current->available == 0 && current->size >= size + sizeof(struct MemoryBlock) + 1){
+			//we want to return current and create a new header AFTER current that gives us access to the rest of the heap
+			struct MemoryBlock* block = (struct MemoryBlock*)((char*)current + sizeof(struct MemoryBlock) + size);
+			//basically reducing size of heap
+			block->size = current->size - size - sizeof(struct MemoryBlock);
+			block->available = 0; //its available
+			block->next = current->next;
+			block->prev = current;
+
+			if(current->next != NULL){
+				current->next->prev = block;
+			}
+
+			current->size = size;
+			current->available = 1;
+			current->next = block;
+			return (void*)((char*)current + sizeof(struct MemoryBlock));
+		}
+
+		current = current->next;
+	}
+
+	//no suitable block found
+	return NULL;
+}
+
+void* k_aligned_malloc(uint32_t size, uint32_t alignment){
+	//this is exactly the same as malloc except i calculate the 
+	struct MemoryBlock* current = (struct MemoryBlock*)0x501000;
+	uint32_t aligned_addr;
+	while(current != NULL){
+		if(current->available == 0 && current->size >= size + alignment){
+			uint32_t base_addr = (uint32_t)current + sizeof(struct MemoryBlock);
+			uint32_t remainder = base_addr % alignment;
+			if(remainder != 0){
+				aligned_addr = base_addr + (alignment - remainder);
+			} else{
+				aligned_addr = base_addr;
+			}
+			uint32_t padding = aligned_addr - base_addr;
+
+			// create new block for remaining heap
+			struct MemoryBlock* next_block = (struct MemoryBlock*)(aligned_addr + size);
+			next_block->size = current->size - size - padding - sizeof(struct MemoryBlock);
+			next_block->available = 0;
+			next_block->next = current->next;
+			next_block->prev = current;
+			if(current->next) current->next->prev = next_block;
+
+			current->size = size + padding;
+			current->available = 1;
+			current->next = next_block;
+
+			return (void*)aligned_addr;
+		}
+		current = current->next;
+	}
+	return NULL;
+}
+
+
 
 
 void free(void* memBlock){

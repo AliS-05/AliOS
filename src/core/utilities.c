@@ -260,6 +260,12 @@ boolean isalnum(char c){
 	return false;
 }
 
+int hexVal(char c){
+	if(c >= '0' && c <= '9') return c - '0';
+	if(c >= 'a' && c <= 'f') return c - 'a' + 10;
+	if(c >= 'A' && c <= 'F') return c - 'A' + 10;
+	return -1;
+}
 
 uintptr_t stoh(const char* str){ //string to hex
 	uintptr_t res = 0;
@@ -273,7 +279,7 @@ uintptr_t stoh(const char* str){ //string to hex
 	str++;
 
 	while(isHex(*str)){
-		res = res * 16 + (*str - '0');
+		res = res * 16 + hexVal(*str);
 		str++;
 	}
 	return res;

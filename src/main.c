@@ -8,6 +8,7 @@
 #include <fs/fs.h>
 #include <networking/networking.h>
 #include <networking/packetHandling.h>
+#include <processes.h>
 #include <fs/fat16.h>
 
 void print_welcome_banner() {
@@ -25,9 +26,24 @@ void print_welcome_banner() {
 	print("\n");
 }
 
+void process_test(void){
+	volatile int check = 1;
+	while(check){
+		print("Hello from process: ");
+		print_num(current_process->process_id);
+		print("\n");
+		__asm__ volatile ("int $0x80" : : "a" (4) : "memory");
+	}
+}
+
 extern void kernel_main(){
 	//init_networking();
 	//init_fat16_filesystem();
 	print_welcome_banner();
 	print(shell_prompt);
+
+	struct process_t* p1 = spawn_process(process_test);
+	struct process_t* p2 = spawn_process(process_test);
+
+	process_test();
 }

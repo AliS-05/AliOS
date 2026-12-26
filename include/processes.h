@@ -1,7 +1,10 @@
 #ifndef PROCESS_H
 #define PROCESS_H
 
-#include <core/paging.h>
+#include <paging.h>
+
+#define MAX_PROCESSES 32
+extern struct process_t* current_process;
 
 enum process_state_t {
 	NEW,
@@ -17,10 +20,8 @@ struct process_t {
 	uint32_t process_id;
 
 	//memory information
-	//registers will be stored on the processes stack with pushad in the software interrupt
-	//uint32_t register_states[8]; 
-	//and the instruction pointer will be restored with iretd
-	//uintptr_t instruction_pointer;
+	uint32_t register_states[7]; 
+	uintptr_t instruction_pointer;
 	
 	//need to update this right before calling the C context switch
 	uintptr_t stack_pointer;
@@ -30,4 +31,6 @@ struct process_t {
 };
 
 
+void schedule_next_process();
+struct process_t* spawn_process( void (*func)(void) );
 #endif

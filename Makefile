@@ -59,7 +59,7 @@ $(BOOT_BIN): $(BOOT)
 
 $(KERNEL_ASM_OBJ): $(KERNEL_ASM)
 	@mkdir -p $(BUILD_DIR)
-	$(AS) -f elf32 $< -o $@
+	$(AS) -f elf32 -g -F dwarf $< -o $@
 
 $(BUILD_DIR)/%.o: $(SRC_DIR)/%.c
 	@mkdir -p $(dir $@)
@@ -82,7 +82,7 @@ debug: $(BINARY)
 		-ex "set disassembly-flavor intel" \
 		-ex "set architecture i386" \
 		-ex "symbol-file $(KERNEL_ELF)" \
-		-ex "target remote :1234" \
+		-ex "target remote :1234"; \
 		kill $$QEMU_PID 2>/dev/null
 
 clean:

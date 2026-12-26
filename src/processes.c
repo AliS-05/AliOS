@@ -1,29 +1,59 @@
 #include <core/structures.h>
 #include <processes.h>
 #include <core/memory.h>
+#include <core/utilities.h>
 //so what actually needs to happen when a process is created
 // 1. need a new page directory to load into CR3
 // 2. page directory needs to be initalized to 0, then allocate_frame to get the physical address of the page table THEN initalize the single page table entry.
 // but ill need to use the error code or something to figure out whether or not its even a page table i need to create
 
-process_t current_process;
+int current_process_index = 0;
+struct process_t global_process_array[MAX_PROCESSES] = {0}; //32 max processes
+struct process_t* current_process = &global_process_array[0];
+int process_count = 0;
 
-void schedule_next_process(uintptr_t stack_ptr){
-	current_process.stack_pointer = stack_ptr;
+
+//round robin scheduling
+void schedule_next_process(){
+	current_process_index = (current_process_index + 1) % process_count;
+	
+	current_process = &global_process_array[current_process_index];
 	return;
 }
 
 
-void spawn_process() {
+struct process_t* spawn_process( void (*start_function_address)(void) ) {
+	if(process_count == MAX_PROCESSES){
+		print("Process Limit Reached... Process Not Created\n");
+		return;
+	}
 	static uint32_t process_id_tracker = 0;
 	struct process_t new_process;
 	
+	
+
 	new_process.process_state = NEW;
 	new_process.process_id = process_id_tracker++;
+	new_process.instruction_pointer = (uintptr_t)start_function_address;
+
+	uint8_t* bottom_of_stack = (uint8_t*)kmalloc(4096 * 4);
+	uint32_t* process_stack = (uint32_t*)&bottom_of_stack[4096 * 4];
+
+	//eflags magic number = bit 1, bit 9 to set interrupts
+	process_stack[-1] = 0x202; //eflags
+	process_stack[-2] = 0x8; //cs
+	process_stack[-3] = (uint32_t)new_process.instruction_pointer; //eip
+
+	new_process.stack_pointer = (uintptr_t)&process_stack[-3];
+
+	new_process.process_page_directory = (struct PageDirectory*)k_aligned_malloc(sizeof(struct PageDirectory), 4096);
 	
-	new_process.process_page_directory = (struct PageDirectory*)aligned_malloc(sizeof(struct PageDirectory), 4096);
+	memset(new_process.process_page_directory, 0, sizeof(struct PageDirectory));
 	
-	memset(&new_process.process_page_directory, 0, sizeof(struct PageDirectory));
+
+
+	memcpy(&global_process_array[process_count], &new_process, sizeof(struct process_t));
+	process_count++;
 
 	return;
 }

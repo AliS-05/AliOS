@@ -23,7 +23,8 @@ extern put_pixel_vbe
 extern draw_glyph
 extern init_paging
 extern handle_page_fault
-
+extern schedule_next_process
+extern current_process
 
 global kernel
 global init_screen
@@ -219,6 +220,9 @@ syscall_handler:
 	
 	cmp eax, 3
 	je syscall_put_char
+	
+	cmp eax, 4
+	je context_switch
 
 	syscall_unknown:
 		push unknown_syscall
@@ -280,6 +284,60 @@ syscall_handler:
 		pop eax
 		add esp, 4
 		iretd
+	;eax = 4
+	context_switch:
+		; [esp] = eip
+		; [esp + 4] = cs
+		; [esp + 8] = eflags
+		;need to save all eight registers
+		push eax
+		mov eax, [current_process]
+
+		mov [eax + process.registers + 4], ebx
+		mov [eax + process.registers + 8], ecx
+		mov [eax + process.registers + 12], edx
+		mov [eax + process.registers + 20], ebp
+		mov [eax + process.registers + 24], esi
+		mov [eax + process.registers + 28], edi
+
+
+		;the return address pushed from int 0x80 is on the stack
+		mov ecx, [esp + 4] 
+		mov [eax + process.instptr], ecx
+
+		pop ebx ;move old eax into ebx
+		mov [eax + process.stackptr], esp
+		mov [eax + process.registers], ebx
+
+		call schedule_next_process
+	
+		;restore registers
+		push eax
+		mov eax, [current_process]
+		
+		mov ebx, [eax + process.registers + 4]
+		mov ecx, [eax + process.registers + 8]
+		mov edx, [eax + process.registers + 12]
+		mov ebp, [eax + process.registers + 20]
+		mov esi, [eax + process.registers + 24]
+		mov edi, [eax + process.registers + 28]
+		
+		mov esp, [eax + process.stackptr]
+
+		push ecx ;just use ecx quickly
+		mov ecx, [eax + process.instptr]  ;load the new instruciton pointer
+		mov [esp + 4], ecx ;overwrite eip which is still on the stack
+		pop ecx
+		;mov cr3, [eax + process.ppd] ;load in the processes page directory
+
+		push ebx ;need to restore eax now, save ebx
+		mov ebx, eax ;put current pointer in ebx
+		;pop eax ;not using eax anymore
+		mov eax, [ebx + process.registers] ;restore eax
+		pop ebx ;restore ebx
+
+		iretd
+
 
 keyboard_handler:
 	pushad
@@ -682,3 +740,15 @@ section .data
 		db 13, 0, 'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ':', '"', '~'
 		db 0, '|', 'Z','X', 'C', 'V', 'B', 'N', 'M', '<', '>', '?', 0
 		db 0, 0, ' '
+
+
+
+	struc process
+		.state: resd 1
+		.id: resd 1
+		.registers: resd 7 ;8 general purpose regs
+		.instptr: resd 1 ;eip
+		.stackptr: resd 1
+		.ppd: resd 1 ;pointer to page directory
+	endstruc
+	

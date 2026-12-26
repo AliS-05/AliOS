@@ -27,12 +27,13 @@ void print_welcome_banner() {
 }
 
 void process_test(void){
-	volatile int check = 1;
+	volatile int check = 10;
 	while(check){
 		print("Hello from process: ");
 		print_num(current_process->process_id);
 		print("\n");
-		__asm__ volatile ("int $0x80" : : "a" (4) : "memory");
+		//check--;
+		//__asm__ volatile ("int $0x80" : : "a" (4) : "memory");
 	}
 }
 

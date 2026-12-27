@@ -32,9 +32,10 @@ void process_test(void){
 		print("Hello from process: ");
 		print_num(current_process->process_id);
 		print("\n");
-		//check--;
+		check--;
 		//__asm__ volatile ("int $0x80" : : "a" (4) : "memory");
 	}
+	return;
 }
 
 extern void kernel_main(){
@@ -46,5 +47,5 @@ extern void kernel_main(){
 	struct process_t* p1 = spawn_process(process_test);
 	struct process_t* p2 = spawn_process(process_test);
 
-	process_test();
+	//process_test();
 }

@@ -86,7 +86,7 @@ kernel:
 	;sti
 	;jmp $
 	.idle:
-		sti
+		;sti
 		hlt
 		cmp byte [enter_editor_flag], 1
 		jne .idle
@@ -808,6 +808,7 @@ section .data
 		.id: resd 1
 		.registers: resd 7 ;8 general purpose regs
 		.instptr: resd 1 ;eip
+		.returnaddr : resd 1
 		.stackptr: resd 1
 		.ppd: resd 1 ;pointer to page directory
 	endstruc

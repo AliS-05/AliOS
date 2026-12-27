@@ -14,6 +14,7 @@ enum process_state_t {
 	TERMINATED
 };
 
+//NOTE make sure you update the assembly struc as well if you change this, or add to the bottom of the struct
 struct process_t {
 	//OS information
 	enum process_state_t process_state;
@@ -22,7 +23,8 @@ struct process_t {
 	//memory information
 	uint32_t register_states[7]; 
 	uintptr_t instruction_pointer;
-	
+	uintptr_t return_address;
+
 	//need to update this right before calling the C context switch
 	uintptr_t stack_pointer;
 	struct PageDirectory* process_page_directory;

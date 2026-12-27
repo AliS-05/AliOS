@@ -10,7 +10,7 @@
 int current_process_index = 0;
 struct process_t global_process_array[MAX_PROCESSES] = {0}; //32 max processes
 struct process_t* current_process = &global_process_array[0];
-int process_count = 0;
+int process_count = 1;
 
 
 //round robin scheduling
@@ -23,11 +23,13 @@ void schedule_next_process(){
 
 
 struct process_t* spawn_process( void (*start_function_address)(void) ) {
+
 	if(process_count == MAX_PROCESSES){
 		print("Process Limit Reached... Process Not Created\n");
 		return;
 	}
-	static uint32_t process_id_tracker = 0;
+
+	static uint32_t process_id_tracker = 1;
 	struct process_t new_process;
 	
 	
@@ -35,26 +37,37 @@ struct process_t* spawn_process( void (*start_function_address)(void) ) {
 	new_process.process_state = NEW;
 	new_process.process_id = process_id_tracker++;
 	new_process.instruction_pointer = (uintptr_t)start_function_address;
+	
+	new_process.return_address = __builtin_return_address(0);
+	//__asm__ volatile ("mov 4(%%esp), %0" : "=r" (new_process.return_address));
+	//new_process.return_address = ;
 
+	//set up process stack
 	uint8_t* bottom_of_stack = (uint8_t*)kmalloc(4096 * 4);
+	//pointer to top of stack
 	uint32_t* process_stack = (uint32_t*)&bottom_of_stack[4096 * 4];
-
+	
+	process_stack[-1] = new_process.return_address;
 	//eflags magic number = bit 1, bit 9 to set interrupts
-	process_stack[-1] = 0x202; //eflags
-	process_stack[-2] = 0x8; //cs
-	process_stack[-3] = (uint32_t)new_process.instruction_pointer; //eip
-
-	new_process.stack_pointer = (uintptr_t)&process_stack[-3];
-
+	process_stack[-2] = 0x202; //eflags
+	process_stack[-3] = 0x8; //cs
+	process_stack[-4] = (uint32_t)new_process.instruction_pointer; //eip
+	
+	//iretd pops 3 items off the stack
+	new_process.stack_pointer = (uintptr_t)&process_stack[-4];
+	
+	//page directory
 	new_process.process_page_directory = (struct PageDirectory*)k_aligned_malloc(sizeof(struct PageDirectory), 4096);
 	
 	memset(new_process.process_page_directory, 0, sizeof(struct PageDirectory));
-	
 
-
+	//add process to global array
 	memcpy(&global_process_array[process_count], &new_process, sizeof(struct process_t));
 	process_count++;
 
 	return;
 }
 
+int free_process(uint32_t process_id){
+	
+}

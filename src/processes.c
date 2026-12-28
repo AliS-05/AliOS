@@ -15,11 +15,15 @@ int process_count = 1;
 
 //round robin scheduling
 void schedule_next_process(){
-	current_process_index = (current_process_index + 1) % process_count;
-	
+	// if there is a hole like 1: process, 2: no process, 3: process, we dont want to waste a context switch to "process" 2
+	do{
+		current_process_index = (current_process_index + 1) % MAX_PROCESSES;
+	} while(global_process_array[current_process_index].stack_pointer == 0);
+
 	current_process = &global_process_array[current_process_index];
 	return;
 }
+
 
 
 struct process_t* spawn_process( void (*start_function_address)(void) ) {
@@ -31,19 +35,15 @@ struct process_t* spawn_process( void (*start_function_address)(void) ) {
 
 	static uint32_t process_id_tracker = 1;
 	struct process_t new_process;
-	
-	
-
 	new_process.process_state = NEW;
 	new_process.process_id = process_id_tracker++;
 	new_process.instruction_pointer = (uintptr_t)start_function_address;
 	
-	new_process.return_address = __builtin_return_address(0);
-	//__asm__ volatile ("mov 4(%%esp), %0" : "=r" (new_process.return_address));
-	//new_process.return_address = ;
+	new_process.return_address = return_from_process;
 
 	//set up process stack
 	uint8_t* bottom_of_stack = (uint8_t*)kmalloc(4096 * 4);
+	new_process.free_stack_pointer = (uintptr_t)bottom_of_stack;
 	//pointer to top of stack
 	uint32_t* process_stack = (uint32_t*)&bottom_of_stack[4096 * 4];
 	
@@ -62,12 +62,28 @@ struct process_t* spawn_process( void (*start_function_address)(void) ) {
 	memset(new_process.process_page_directory, 0, sizeof(struct PageDirectory));
 
 	//add process to global array
-	memcpy(&global_process_array[process_count], &new_process, sizeof(struct process_t));
+	for(int slot = 1; slot < MAX_PROCESSES; slot++){
+		if(global_process_array[slot].stack_pointer == 0){
+			memcpy(&global_process_array[slot], &new_process, sizeof(struct process_t));
+			break;
+		}
+	}
 	process_count++;
 
 	return;
 }
 
-int free_process(uint32_t process_id){
-	
+int kill_process(uint32_t pid){
+	for(struct process_t* p = &global_process_array[1]; p < &global_process_array[MAX_PROCESSES]; p++){
+		if(p->process_id == pid){
+			free((void*)p->process_page_directory);
+			free((void*)p->free_stack_pointer);
+
+			memset((void*)p, 0, sizeof(struct process_t));
+			p->process_state = TERMINATED;
+			process_count--;
+			return 0;
+		}
+	}
+	return -1;
 }

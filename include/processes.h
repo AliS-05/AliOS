@@ -5,6 +5,9 @@
 
 #define MAX_PROCESSES 32
 extern struct process_t* current_process;
+extern int process_count;
+extern void return_from_process(void);
+
 
 enum process_state_t {
 	NEW,
@@ -27,9 +30,15 @@ struct process_t {
 
 	//need to update this right before calling the C context switch
 	uintptr_t stack_pointer;
+
 	struct PageDirectory* process_page_directory;
 
 	//scheduling information
+
+	//other
+
+	//need a pointer to the bottom of the process stack to free
+	uintptr_t free_stack_pointer;
 };
 
 

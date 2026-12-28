@@ -26,7 +26,15 @@ void print_welcome_banner() {
 	print("\n");
 }
 
-void process_test(void){
+void process_test(void){s
+	//struct process_t* p1 = spawn_process(process_test);
+	//struct process_t* p2 = spawn_process(process_test);
+	//for(int i = 0; i < 100000000; i++){
+	//	continue;
+	//}
+	//kill_process(1);
+
+
 	volatile int check = 10;
 	while(check){
 		print("Hello from process: ");
@@ -43,9 +51,4 @@ extern void kernel_main(){
 	//init_fat16_filesystem();
 	print_welcome_banner();
 	print(shell_prompt);
-
-	struct process_t* p1 = spawn_process(process_test);
-	struct process_t* p2 = spawn_process(process_test);
-
-	//process_test();
 }

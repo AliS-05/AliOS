@@ -25,6 +25,8 @@ extern init_paging
 extern handle_page_fault
 extern schedule_next_process
 extern current_process
+extern kill_process
+
 
 global kernel
 global init_screen
@@ -48,7 +50,7 @@ global editor_extension
 global program_running
 global vbe_framebuffer
 global vga_font_pointer
-
+global return_from_process
 
 kernel:
 	mov ax, 0x10
@@ -202,6 +204,7 @@ timer_handler:
 
 	;pop eax
 	;iretd
+	save_process:
 
 	push eax
 	mov eax, [current_process]
@@ -209,9 +212,9 @@ timer_handler:
 	mov [eax + process.registers + 4], ebx
 	mov [eax + process.registers + 8], ecx
 	mov [eax + process.registers + 12], edx
-	mov [eax + process.registers + 20], ebp
-	mov [eax + process.registers + 24], esi
-	mov [eax + process.registers + 28], edi
+	mov [eax + process.registers + 16], ebp
+	mov [eax + process.registers + 20], esi
+	mov [eax + process.registers + 24], edi
 
 
 	;the return address pushed from int 0x80 is on the stack
@@ -223,7 +226,8 @@ timer_handler:
 	mov [eax + process.registers], ebx
 
 	call schedule_next_process
-
+	
+	restore_process:
 	;restore registers
 	push eax
 	mov eax, [current_process]
@@ -231,9 +235,9 @@ timer_handler:
 	mov ebx, [eax + process.registers + 4]
 	mov ecx, [eax + process.registers + 8]
 	mov edx, [eax + process.registers + 12]
-	mov ebp, [eax + process.registers + 20]
-	mov esi, [eax + process.registers + 24]
-	mov edi, [eax + process.registers + 28]
+	mov ebp, [eax + process.registers + 16]
+	mov esi, [eax + process.registers + 20]
+	mov edi, [eax + process.registers + 24]
 
 	mov esp, [eax + process.stackptr]
 
@@ -350,15 +354,17 @@ syscall_handler:
 		; [esp + 4] = cs
 		; [esp + 8] = eflags
 		;need to save all eight registers
+
+
 		push eax
 		mov eax, [current_process]
 
 		mov [eax + process.registers + 4], ebx
 		mov [eax + process.registers + 8], ecx
 		mov [eax + process.registers + 12], edx
-		mov [eax + process.registers + 20], ebp
-		mov [eax + process.registers + 24], esi
-		mov [eax + process.registers + 28], edi
+		mov [eax + process.registers + 16], ebp
+		mov [eax + process.registers + 20], esi
+		mov [eax + process.registers + 24], edi
 
 
 		;the return address pushed from int 0x80 is on the stack
@@ -372,15 +378,16 @@ syscall_handler:
 		call schedule_next_process
 	
 		;restore registers
+
 		push eax
 		mov eax, [current_process]
 		
 		mov ebx, [eax + process.registers + 4]
 		mov ecx, [eax + process.registers + 8]
 		mov edx, [eax + process.registers + 12]
-		mov ebp, [eax + process.registers + 20]
-		mov esi, [eax + process.registers + 24]
-		mov edi, [eax + process.registers + 28]
+		mov ebp, [eax + process.registers + 16]
+		mov esi, [eax + process.registers + 20]
+		mov edi, [eax + process.registers + 24]
 		
 		mov esp, [eax + process.stackptr]
 
@@ -753,7 +760,18 @@ activate_paging:
 	mov cr0, eax
 	ret
 
-	
+return_from_process:
+	cli
+	mov eax, [current_process]
+	push dword [eax + process.id]
+	;kill the process before returning, freeing memory and marking terminated
+	call kill_process
+	add esp, 4
+	;find next process to run
+	call schedule_next_process
+	;run next process
+	jmp restore_process
+
 section .bss
 	input_buffer resb 80 ;reserve 80 bytes for user inputs (line length)
 	vbe_framebuffer resb 4 ;4 byte pointer at 0x700
@@ -813,3 +831,4 @@ section .data
 		.ppd: resd 1 ;pointer to page directory
 	endstruc
 	
+

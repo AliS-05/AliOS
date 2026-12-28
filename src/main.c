@@ -26,7 +26,7 @@ void print_welcome_banner() {
 	print("\n");
 }
 
-void process_test(void){s
+void process_test(void){
 	//struct process_t* p1 = spawn_process(process_test);
 	//struct process_t* p2 = spawn_process(process_test);
 	//for(int i = 0; i < 100000000; i++){
@@ -47,7 +47,7 @@ void process_test(void){s
 }
 
 extern void kernel_main(){
-	//init_networking();
+	init_networking();
 	//init_fat16_filesystem();
 	print_welcome_banner();
 	print(shell_prompt);

@@ -168,8 +168,8 @@ void disable_multicast(){ //will need to actually set this up in the future
 void init_transmit_descriptors(){
 	//everytime we receive a descriptor do
 	// tail = (tail + 1) % #descriptors to update tail position
-	transmitPacketBuffer = (uint8_t*)malloc(2048 * NUM_TRANSMIT_DESC);
-	TRANS_DESC_LIST = (struct TransmitDescriptor*)aligned_malloc(sizeof(struct TransmitDescriptor) * NUM_TRANSMIT_DESC, 16);
+	transmitPacketBuffer = (uint8_t*)kmalloc(2048 * NUM_TRANSMIT_DESC);
+	TRANS_DESC_LIST = (struct TransmitDescriptor*)k_aligned_malloc(sizeof(struct TransmitDescriptor) * NUM_TRANSMIT_DESC, 16);
 
 	for(uint32_t desc = 0; desc < NUM_TRANSMIT_DESC; desc++){
 		TRANS_DESC_LIST[desc].address = (uint64_t)transmitPacketBuffer + (desc * 2048);
@@ -228,8 +228,8 @@ uint16_t transmit_packet(uint8_t* packet_data, uint16_t length){
 //RECEIVE SECTION
 
 void init_receive_descriptors(){
-	receivePacketBuffer = (uint8_t*)malloc(2048 * NUM_RECEIVE_DESC);
-	RECV_DESC_LIST = (struct ReceiveDescriptor*)aligned_malloc(sizeof(struct ReceiveDescriptor) * NUM_RECEIVE_DESC, 16);
+	receivePacketBuffer = (uint8_t*)kmalloc(2048 * NUM_RECEIVE_DESC);
+	RECV_DESC_LIST = (struct ReceiveDescriptor*)k_aligned_malloc(sizeof(struct ReceiveDescriptor) * NUM_RECEIVE_DESC, 16);
 
 	for(uint32_t desc = 0; desc < NUM_RECEIVE_DESC; desc++){
 		RECV_DESC_LIST[desc].address = (uint64_t)receivePacketBuffer + (desc * 2048);
@@ -306,7 +306,7 @@ uint8_t* init_nic(){
 	disable_FCTRL(); //im assuming this works
 	//and we already disabled VLAN in enable_ASDE()
 
-	uint8_t* mac_address = (uint8_t*)malloc(sizeof(uint8_t) * 6);
+	uint8_t* mac_address = (uint8_t*)kmalloc(sizeof(uint8_t) * 6);
 	read_mac_address(mac_address); //modifies in place
 
 	disable_multicast();

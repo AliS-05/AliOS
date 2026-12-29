@@ -59,8 +59,8 @@ extern void kernel_main(){
 	init_networking();
 	print_welcome_banner();
 
-	struct process_t* p1 = spawn_process(process_test);
-	struct process_t* p2 = spawn_process(process_test);
+	//struct process_t* p1 = spawn_process(process_test);
+	//struct process_t* p2 = spawn_process(process_test);
 	//for(int i = 0; i < 100000000 / 3; i++){
 	//	continue;
 	//}

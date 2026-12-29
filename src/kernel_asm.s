@@ -26,7 +26,8 @@ extern handle_page_fault
 extern schedule_next_process
 extern current_process
 extern kill_process
-
+extern process_count
+extern init_kernel_process
 
 global kernel
 global init_screen
@@ -81,7 +82,7 @@ kernel:
 	call remap_pic
 	call init_paging
 	call activate_paging
-
+	call init_kernel_process
 	sti
 	;prints command prompt
 	call kernel_main
@@ -89,7 +90,7 @@ kernel:
 	;jmp $
 	.idle:
 		;sti
-		hlt
+		;hlt
 		cmp byte [enter_editor_flag], 1
 		jne .idle
 		mov byte [enter_editor_flag], 0
@@ -204,6 +205,9 @@ timer_handler:
 
 	;pop eax
 	;iretd
+	;cmp dword [process_count], 0
+	;je return_from_timer
+
 	save_process:
 
 	push eax
@@ -231,6 +235,10 @@ timer_handler:
 	;restore registers
 	push eax
 	mov eax, [current_process]
+	mov ecx, [eax + process.ppd]
+	mov cr3, ecx ;load in the processes page directory
+
+	
 
 	mov ebx, [eax + process.registers + 4]
 	mov ecx, [eax + process.registers + 8]
@@ -242,10 +250,12 @@ timer_handler:
 	mov esp, [eax + process.stackptr]
 
 	push ecx ;just use ecx quickly
+
 	mov ecx, [eax + process.instptr]  ;load the new instruciton pointer
 	mov [esp + 4], ecx ;overwrite eip which is still on the stack
+
+	
 	pop ecx
-	;mov cr3, [eax + process.ppd] ;load in the processes page directory
 
 	push ebx ;need to restore eax now, save ebx
 	mov ebx, eax ;put current pointer in ebx
@@ -253,6 +263,8 @@ timer_handler:
 	mov eax, [ebx + process.registers] ;restore eax
 	pop ebx ;restore ebx
 
+	
+	return_from_timer:
 	push eax
 
 	mov al, 0x20

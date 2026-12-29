@@ -45,7 +45,7 @@ void dnsVectorFree(struct DnsVector* vec){
 
 void ping_dns(uint8_t* question, size_t qLen){
 	uint32_t destIp = dnsVectorFind(&dnsVector, question, qLen);
-	print("Entering DNS LOOP, ping_dns\n");
+	//print("Entering DNS LOOP, ping_dns\n");
 	if(destIp == 0){
 		for(int tries = 0; destIp == 0 && tries < 5; tries++){
 			dns_lookup(question, qLen);
@@ -114,7 +114,7 @@ void dns_lookup(uint8_t* question, size_t qLen) {
 }
 
 void receive_dns(uint8_t* fullPacket){
-	print("DEBUG: RECEIVE_DNS CALLED\n");
+	//print("DEBUG: RECEIVE_DNS CALLED\n");
 	uint8_t* answers = fullPacket;
 	uint8_t dnsStart = sizeof(struct ethernet_header) + sizeof(struct ipv4_header) + sizeof(struct udp_header);
 
@@ -140,7 +140,7 @@ void receive_dns(uint8_t* fullPacket){
 		uint32_t ipAddr = *(uint32_t*)(answers + 12);
 
 		dnsVectorPush(&dnsVector, (char*)name, nameLen, ipAddr);
-		print_ip(btol32(ipAddr));
+		print_ip(ipAddr);
 
 	} else {	
 		print("dns response\n");

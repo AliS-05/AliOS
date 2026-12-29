@@ -35,10 +35,19 @@ void process_test(void){
 	//kill_process(1);
 
 
-	volatile int check = 10;
+	volatile int check = 50;
+	volatile int* mem = (volatile int*)0x2000000;
+	*mem = current_process->process_id;
 	while(check){
 		print("Hello from process: ");
 		print_num(current_process->process_id);
+		print(" Iter: ");
+		print_num(check);
+		print("\n");
+		
+
+		print("mem: ");
+		print_num(*mem);
 		print("\n");
 		check--;
 		//__asm__ volatile ("int $0x80" : : "a" (4) : "memory");
@@ -48,7 +57,14 @@ void process_test(void){
 
 extern void kernel_main(){
 	init_networking();
-	//init_fat16_filesystem();
 	print_welcome_banner();
+
+	struct process_t* p1 = spawn_process(process_test);
+	struct process_t* p2 = spawn_process(process_test);
+	//for(int i = 0; i < 100000000 / 3; i++){
+	//	continue;
+	//}
+	//kill_process(1);
+
 	print(shell_prompt);
 }

@@ -174,15 +174,15 @@ void send_udp(uint32_t destIp, uint16_t sourcePort, uint16_t destPort, uint8_t* 
 
 
 void demultiplex_udp(uint8_t* fullPacket){
-	print("DEBUG: UDP RECEIVED\n");
+	//print("DEBUG: UDP RECEIVED\n");
 	
 	struct ipv4_header* ipHead = (struct ipv4_header*)((uint8_t*)fullPacket + sizeof(struct ethernet_header));
-	if(ipHead->destinationAddress != this_host_ip && ipHead->destinationAddress != btol32(dhcp_assigned_ip)){
-
+	if(ipHead->destinationAddress != this_host_ip && ipHead->destinationAddress != dhcp_assigned_ip){
+		//if we receive a packet not addressed to us, and its not broadcast -> drop
 		if(ipHead->destinationAddress != 0xFFFFFFFF){
-			print("DEBUG: PACKET DISCARDED\n");
-			print("DEBUG: INCOMING DISCARDED PACKET IP: ");
-			print_ip(btol32(ipHead->destinationAddress));
+			//print("DEBUG: PACKET DISCARDED\n");
+			//print("DEBUG: INCOMING DISCARDED PACKET IP: ");
+			//print_ip(btol32(ipHead->destinationAddress));
 
 			return;
 
@@ -195,17 +195,17 @@ void demultiplex_udp(uint8_t* fullPacket){
 	uint32_t udpLength = btol16(udpHead->length);
 	uint32_t ipTotalLength = btol16(ipHead->totalLength);
 
-	print("DEBUG: PORT NUMBERS -> SOURCE: ");
-	print_num(sourcePort);
-	print(", DEST: ");
-	print_num(destPort);
-	print("\n");
+	//print("DEBUG: PORT NUMBERS -> SOURCE: ");
+	//print_num(sourcePort);
+	//print(", DEST: ");
+	//print_num(destPort);
+	//print("\n");
 
 	if(destPort == 7){
 		print("ECHO\n");
 		echo_udp(fullPacket);
 	} else if(sourcePort == 53){
-		print("DEBUG: DNS RECEIVED\n");
+		//print("DEBUG: DNS RECEIVED\n");
 		receive_dns(fullPacket);
 	} else if(destPort == 6900){
 		// tftp port

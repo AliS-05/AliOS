@@ -123,11 +123,25 @@ void* k_aligned_malloc(uint32_t size, uint32_t alignment){
 
 
 
+//idea is to walk the heap list, if the pointer is within the current memory block, then we know this is the block to free
+void free(void* addr){
+	//pick which heap to walk based on the address
+	struct MemoryBlock* current;
+	if((uint32_t)addr < 0x1000000){
+		current = (struct MemoryBlock*)0x501000; //kernel heap
+	} else{
+		current = (struct MemoryBlock*)0x1000000; //user heap
+	}
 
-void free(void* memBlock){
-	struct MemoryBlock* block = (struct MemoryBlock*)((char*)memBlock - sizeof(struct MemoryBlock));
-	block->available = 0;
-	// add merge logic if prev and next are also available
+	while(current != NULL){
+		char* start = (char*)current + sizeof(struct MemoryBlock);
+		//if addr is within the current memory block ie past the metadata but within the current block size...
+		if((char*)addr >= start && (char*)addr < start + current->size){
+			current->available = 0; //mark it available
+			return;
+		}
+		current = current->next;
+	}
 }
 
 

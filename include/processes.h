@@ -7,7 +7,7 @@
 extern struct process_t* current_process;
 extern int process_count;
 extern void return_from_process(void);
-
+extern int current_process_index;
 
 enum process_state_t {
 	NEW,
@@ -44,4 +44,7 @@ struct process_t {
 
 void schedule_next_process();
 struct process_t* spawn_process( void (*func)(void) );
+int kill_process(uint32_t pid);
+void init_kernel_process();
+
 #endif

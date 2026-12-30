@@ -1,4 +1,4 @@
-org 0x200000
+org 0x2000000
 bits 32
 global start
 center equ 2000
@@ -105,7 +105,8 @@ read_input:
 .done:
 	ret	
 delay:
-	mov ecx, 20000000 ;this seems to be a good enough framerate / speed
+	mov ecx, 10000000 ;this seems to be a good enough framerate / speed
+	;mov ecx, 1
 .loop:
 	dec ecx
 	jnz .loop

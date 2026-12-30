@@ -14,7 +14,7 @@ char* source = NULL;
 int currentTokenIndex = 0;
 int curPos = 0;
 int line = 1;
-int currentAddress = 0x200000;
+int currentAddress = 0x2000000;
 
 //basically the main.c file, calls all other phases of the assembler
 void assemble_buffer(char* buffer){
@@ -22,7 +22,7 @@ void assemble_buffer(char* buffer){
         curPos = 0;
         line = 1;
         currentTokenIndex = 0;
-        currentAddress = 0x200000;
+        currentAddress = 0x2000000;
         Token tok;
 	//hardcode 2048 token limit, should be fine for this scope
 	Token* tokenArray = (Token*)malloc(sizeof(Token) * 2048);   

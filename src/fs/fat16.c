@@ -194,7 +194,7 @@ int findFileRoot(const char* filename, const char* ext, struct File* file){
 	for(uint16_t s = 0; s < 32; s++){ //reading each sector of root
 		disk_read_sector(ROOTSECTOR + s, (uint8_t*)rootSector);
 		for(uint32_t e = 0; e < 16; e++){ //e = entry ie file
-			if(!memcmp(rootSector[e].filename, filename, 8) && (!ext || !memcmp(rootSector[e].extension, ext, 3))){
+			if(!memcmp(rootSector[e].filename, filename, strlen(filename)) && (!ext || !memcmp(rootSector[e].extension, ext, strlen(ext)))){
 				*file = rootSector[e];
 				return s;
 			}

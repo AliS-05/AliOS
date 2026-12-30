@@ -42,12 +42,13 @@ struct process_t* spawn_process( void (*start_function_address)(void) ) {
 	new_process.instruction_pointer = (uintptr_t)start_function_address;
 	
 	new_process.return_address = (uintptr_t)return_from_process;
+	new_process.need_heap_setup = true;
 
 	//set up process stack
-	uint8_t* bottom_of_stack = (uint8_t*)kmalloc(4096 * 4);
+	uint8_t* bottom_of_stack = (uint8_t*)kmalloc(4096 * 8);
 	new_process.free_stack_pointer = (uintptr_t)bottom_of_stack;
 	//pointer to top of stack
-	uint32_t* process_stack = (uint32_t*)&bottom_of_stack[4096 * 4];
+	uint32_t* process_stack = (uint32_t*)&bottom_of_stack[4096 * 8];
 	
 	process_stack[-1] = new_process.return_address;
 	//eflags magic number = bit 1, bit 9 to set interrupts
@@ -113,6 +114,7 @@ int kill_process(uint32_t pid){
 void init_kernel_process() {
 	struct process_t* kernel_process = &global_process_array[0];
 	kernel_process->process_page_directory = (struct PageDirectory*)0x100000;
+	kernel_process->need_heap_setup = true;
 	return;
 
 	struct process_t new_process;

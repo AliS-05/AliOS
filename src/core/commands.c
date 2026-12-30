@@ -203,7 +203,7 @@ void cmd_assemble(char* input_buffer){
 	free(source);
 }
 
-void cmd_run(char* input_buffer){
+void cmd_run(/*char* input_buffer*/){
 	token(input_buffer, ' ');//run
 	const char* filename = token(NULL, '.'); //asoutput
 	const char* extension = token(NULL, ' ');//exe
@@ -212,22 +212,23 @@ void cmd_run(char* input_buffer){
 		print("File not found\n");
 		return;
 	}
-
+	
+	//readFile calls malloc internally so process needs to be created before here so address space is correct
 	uint8_t* fileData = readFile(filename, extension);
 	if(fileData == NULL){
 		print("ERROR RUNNING FILEDATA NULL\n");
+		return;
 	}
 
-	uint8_t* memory = (uint8_t*)0x200000;
+	uint8_t* memory = (uint8_t*)0x2000000;
 	memcpy(memory, fileData, getFileSize(filename, extension));
 
-	//ntos((uint32_t)memory);
-
 	typedef int (*Program)();
-	Program program = (Program)memory; //cast typedef'd function pointer to malloc memory and then call it
+	Program program = (Program)memory; 
 	program_running = 1;
 	int ret = program();
 	free(fileData);
+
 	program_running = 0;
 	print("Program Finished: ");
 	char buf[32];
@@ -442,7 +443,8 @@ void parse_command() {
 	} else if (strncmp(input_buffer, "read", 4) == 0){
 		cmd_readfile(input_buffer);
 	} else if (strncmp(input_buffer, "run", 3) == 0){
-		cmd_run(input_buffer);
+		spawn_process(cmd_run);
+		//cmd_run(input_buffer);
 	} else if (strncmp(input_buffer, "edit", 4) == 0){
 		cmd_edit(input_buffer);
 	} else if (strncmp(input_buffer, "color", 5) == 0){

@@ -39,6 +39,7 @@ struct process_t {
 
 	//need a pointer to the bottom of the process stack to free
 	uintptr_t free_stack_pointer;
+	boolean need_heap_setup;
 };
 
 

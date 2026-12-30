@@ -1,20 +1,21 @@
 #include <core/structures.h>
 #include <core/memory.h>
-
+#include <processes.h>
 static short first_call = 1;
 static short k_first_call = 1;
 
 void* malloc(uint32_t size) {
 	//static char* heap_ptr = (char*)0x100000;
 
-	if (first_call) {
+	if (current_process->need_heap_setup) {
 		// First time: set up initial block
-		struct MemoryBlock* initial = (struct MemoryBlock*)0x1000000; //this might need to be static, actually no ? can we just cast memblock in seperate scopes and still access further nodes?
+		struct MemoryBlock* initial = (struct MemoryBlock*)0x1000000;
 		initial->size = (size_t)(16 * 1024 * 1024) - sizeof(struct MemoryBlock); //16 mb heap
 		initial->available = 0;
 		initial->next = NULL;
 		initial->prev = NULL;
-		first_call = 0;
+		//first_call = 0;
+		current_process->need_heap_setup = false;
 	}
 
 	// Now do malloc logic starting from 0x100000

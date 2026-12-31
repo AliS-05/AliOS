@@ -393,7 +393,6 @@ keyboard_handler:
 
         in al, 0x60 ; reading scancode
 
-	mov byte [editor_scancode], al
 
 	
 	cmp al, 0xE0
@@ -401,6 +400,7 @@ keyboard_handler:
 
 	test al, 0x80 
 	jnz .check_release
+	mov byte [editor_scancode], al
 
 	cmp al, 0x01 ;escape key
 	jne .normal
@@ -498,18 +498,10 @@ keyboard_handler:
 
 .got_char:
 	mov byte [editor_char], al
+
 	cmp byte [in_editor], 1
 	jne .shell_echo
 
-	;editor manages its own screen 
-	movzx eax, al
-	push eax
-	call putChar
-	add esp, 4
-	;mov byte [0xB8000 + edi], al
-	;mov byte ah, [vga_color]
-	;mov byte [0xB8001 + edi], ah
-	add dword [cursor_pos], 2
 	jmp .done
 
 .shell_echo:
@@ -575,7 +567,8 @@ keyboard_handler:
 .handle_backspace:
 
 	cmp byte [in_editor], 1 ;special case
-	je .editor_backspace
+	;je .editor_backspace
+	je .done
 	
 	cmp dword [buffer_pos], 0 ;nothing to do if at beginning of line / buffer
 	je .done
@@ -611,38 +604,30 @@ keyboard_handler:
 	call putChar
 	add esp, 4
 	sub dword [cursor_pos], 2
-	;mov edi, [cursor_pos]
-	;mov byte [0xB8000 + edi], ' '
-	;mov ah, [vga_color]
-	;mov byte [0xB8001 + edi], ah
 	jmp .done
 
 .handle_enter:
 	cmp byte [command_running], 1 
 	je .done
 	cmp byte [in_editor], 1
-	je .editor_enter
+	;je .editor_enter
+	je .done
 	
-	;buffer = echo hello[enter]
-	;goal = echo hello0
-	;current = buffer not resetting
-	;solved, wasnt resetting buffer_pos lol
-
 	mov edi, [buffer_pos] ;end of buffer
 	mov [input_buffer + edi], byte 0 ; null terminate buffer
 	
 	cmp dword [buffer_pos], 0 ;empty new line if no command and press enter
 	je .empty_line
 
-	push dword 10           ; '\n'
+	push dword 10 ; '\n'
         call putChar
 	add esp, 4
 
 	mov byte [command_running], 1
 
-	mov al, 0x20            ;EOI to master PIC now, not at .done
+	mov al, 0x20
 	out 0x20, al
-	sti                     ;let IRQ11 (NIC) and IRQ0 through while we block
+	sti
 
 	call parse_command
 
@@ -652,7 +637,7 @@ keyboard_handler:
 	cmp byte [skip_newline], 1 ;need this to avoid printing 2 new lterminalScrollPosition < 26 || ines
 	je .skip_nl
 
-	push dword 10           ; '\n'
+	push dword 10; '\n'
         call putChar
         add esp, 4	
 
@@ -667,7 +652,7 @@ keyboard_handler:
 	jmp .done
 
 .editor_enter:
-	push dword 10           ; '\n'
+	push dword 10 ; '\n'
         call putChar
         add esp, 4
 	jmp .done
@@ -682,7 +667,7 @@ keyboard_handler:
 	jmp .done
 
 .empty_line:
-	push dword 10           ; '\n'
+	push dword 10
         call putChar
         add esp, 4
 	push shell_prompt
@@ -698,16 +683,6 @@ keyboard_handler:
 	mov [cursor_pos], eax
 	add esp, 4
 
-	;C code seems to be working keeping assembly here just in case
-
-	;;formula = ((cursorpos/160) + 1 ) * 160
-	;mov eax, [cursor_pos] ;setting up cursor pos
-	;xor edx, edx ;zeroing out edx for division
-	;mov ebx, 160 ;  
-	;div ebx
-	;inc eax
-	;mul ebx
-	;mov [cursor_pos], eax
 	ret
 
 init_screen:

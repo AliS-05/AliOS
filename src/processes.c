@@ -2,22 +2,15 @@
 #include <processes.h>
 #include <core/memory.h>
 #include <core/utilities.h>
-//so what actually needs to happen when a process is created
-// 1. need a new page directory to load into CR3
-// 2. page directory needs to be initalized to 0, then allocate_frame to get the physical address of the page table THEN initalize the single page table entry.
-// but ill need to use the error code or something to figure out whether or not its even a page table i need to create
 
 int current_process_index = 0;
 struct process_t global_process_array[MAX_PROCESSES] = {0}; //32 max processes
 struct process_t* current_process = &global_process_array[0];
 int process_count = 1;
 
-
 //round robin scheduling
 void schedule_next_process(){
 	// if there is a hole like 1: process, 2: no process, 3: process, we dont want to waste a context switch to "process" 2
-	//if(process_count == 1)
-	//	return;
 	do{
 		current_process_index = (current_process_index + 1) % MAX_PROCESSES;
 	} while(global_process_array[current_process_index].stack_pointer == 0);
@@ -25,8 +18,6 @@ void schedule_next_process(){
 	current_process = &global_process_array[current_process_index];
 	return;
 }
-
-
 
 struct process_t* spawn_process( void (*start_function_address)(void) ) {
 
@@ -115,26 +106,5 @@ void init_kernel_process() {
 	struct process_t* kernel_process = &global_process_array[0];
 	kernel_process->process_page_directory = (struct PageDirectory*)0x100000;
 	kernel_process->need_heap_setup = true;
-	return;
-
-	struct process_t new_process;
-	new_process.process_state = READY;
-	new_process.process_id = 0;
-	//new_process.instruction_pointer = (uintptr_t)start_function_address;
-	
-	//new_process.return_address = return_from_process;
-
-	//process_stack[-1] = new_process.return_address;
-	////eflags magic number = bit 1, bit 9 to set interrupts
-	//process_stack[-2] = 0x202; //eflags
-	//process_stack[-3] = 0x8; //cs
-	//process_stack[-4] = (uint32_t)new_process.instruction_pointer; //eip
-	
-	//iretd pops 3 items off the stack
-	//new_process.stack_pointer = (uintptr_t)&process_stack[-4];
-	
-	//page directory
-	new_process.process_page_directory = (struct PageDirectory*)0x100000;
-	memcpy(&global_process_array[0], &new_process, sizeof(struct process_t));
 	return;
 }

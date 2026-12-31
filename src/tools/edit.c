@@ -5,6 +5,7 @@
 #include <fs/fat16.h>
 #include <fs/fs.h>
 #include <graphics/graphics.h>
+
 //color reference
 
 //0x0 Black		0x8 Dark Gray
@@ -28,26 +29,26 @@ extern volatile uint8_t editor_mode; // normal, insert, command
 extern void renderWindow(int top);
 extern int terminalScrollPosition;
 
-#define MODE_NORMAL  0
-#define MODE_INSERT  1
+#define MODE_NORMAL 0
+#define MODE_INSERT 1
 #define MODE_COMMAND 2
 
 // Scancode defines
-#define KEY_ESC	 0x01
-#define KEY_ENTER	0x1C
+#define KEY_ESC	0x01
+#define KEY_ENTER 0x1C
 #define KEY_BACKSPACE 0x0E
-#define KEY_H	   0x23
-#define KEY_J	   0x24
-#define KEY_K	   0x25
-#define KEY_L	   0x26
-#define KEY_I	   0x17
-#define KEY_COLON	0x27
+#define KEY_H 0x23
+#define KEY_J 0x24
+#define KEY_K 0x25
+#define KEY_L 0x26
+#define KEY_I 0x17
+#define KEY_COLON 0x27
 
 // The editor holds MAX_ROWS lines but only VISIBLE_ROWS fit on screen; edTop is
 // the buffer row drawn at the top, and the window slides on it to scroll.
 #define MAX_ROWS 500
-#define VISIBLE_ROWS 25
-#define EDITOR_COLS 80
+#define VISIBLE_ROWS ROWS
+#define EDITOR_COLS COLS
 #define CLUSTER_BYTES 2048
 
 // writeFile always flushes whole clusters from the source buffer, so the save
@@ -99,7 +100,6 @@ void save_editor_content(const char* filename, const char* extension) {
 }
 
 uint8_t getkey() {
-	editor_scancode = 0;
 	while(!editor_scancode){
 		__asm__("sti");
 		__asm__("hlt");
@@ -147,7 +147,7 @@ extern void edit_loop(const char* filename, const char* extension) {
 	editor_scancode = 0;
 	editor_mode = 0;
 
-	init_editor_screen(0x0E);
+	//init_editor_screen(0x0E);
 
 	memset(lines, 0, sizeof(lines));
 	num_lines = 1;
@@ -191,103 +191,107 @@ extern void edit_loop(const char* filename, const char* extension) {
 
 
 	in_editor = 1;
-	init_editor_screen(0x0F);
+	
+	//initialize screen
+	for(int r = 0; r < ROWS; r++)
+		for(int c = 0; c < COLS; c++)
+			draw_glyph(' ', c * 8, r * 16, color_fg, color_bg);
 
 	while(in_editor) {
-	   scroll_to_cursor();
-	   redraw(vga_color);
-	   uint8_t k = getkey();
-	   if(k & 0x80) continue;  // Release
+		scroll_to_cursor();
+		redraw(vga_color);
+		uint8_t k = getkey();
+		if(k & 0x80) continue;  // Release
 
-	   if(editor_mode == MODE_NORMAL) {
+		if(editor_mode == MODE_NORMAL) {
 
-		  if(k == KEY_H && cursor_col > 0) cursor_col--;
-		  else if(k == KEY_J && cursor_row < num_lines-1) cursor_row++;
-		  else if(k == KEY_K && cursor_row > 0) cursor_row--;
-		  else if(k == KEY_L && cursor_col < EDITOR_COLS-1) cursor_col++;
-		  else if(k == KEY_I) editor_mode = MODE_INSERT;
-		  else if(k == KEY_COLON) { editor_mode = MODE_COMMAND; cmd_len = 0; }
-	   }
-	   else if(editor_mode == MODE_INSERT) {
-		  if(k == KEY_ESC) editor_mode = MODE_NORMAL;
-		  else if(k == KEY_ENTER) {
-			  // Split the current line at the cursor and push the rest down.
-			  if(num_lines < MAX_ROWS){
-				  for(int r = num_lines; r > cursor_row + 1; r--){
-					  memcpy(lines[r], lines[r-1], EDITOR_COLS);
-				  }
-				  memset(lines[cursor_row + 1], 0, EDITOR_COLS);
-				  int len = line_length(cursor_row);
-				  for(int c = cursor_col; c < len; c++){
-					  lines[cursor_row + 1][c - cursor_col] = lines[cursor_row][c];
-				  }
-				  for(int c = cursor_col; c < EDITOR_COLS; c++){
-					  lines[cursor_row][c] = 0;
-				  }
-				  num_lines++;
-				  cursor_row++;
-				  cursor_col = 0;
-			  }
-		  }
-		  else if(k == KEY_BACKSPACE){
-			  if(cursor_col > 0){
-				  // Delete char before cursor, shift the tail left.
-				  char* line = lines[cursor_row];
-				  for(int i = cursor_col - 1; i < EDITOR_COLS - 1; i++){
-					  line[i] = line[i+1];
-				  }
-				  line[EDITOR_COLS - 1] = 0;
-				  cursor_col--;
-			  } else if(cursor_row > 0){
-				  // At column 0: join this line onto the end of the previous one.
-				  int prev = cursor_row - 1;
-				  int plen = line_length(prev);
-				  int clen = line_length(cursor_row);
-				  int join_col = plen;
-				  for(int c = 0; c < clen && plen + c < EDITOR_COLS; c++){
-					  lines[prev][plen + c] = lines[cursor_row][c];
-				  }
-				  for(int r = cursor_row; r < num_lines - 1; r++){
-					  memcpy(lines[r], lines[r+1], EDITOR_COLS);
-				  }
-				  memset(lines[num_lines - 1], 0, EDITOR_COLS);
-				  num_lines--;
-				  cursor_row = prev;
-				  cursor_col = join_col;
-			  }
-		  }
-		  else {
-			  // Printable: insert at cursor, shifting the tail right (last col drops).
-			  char c = editor_char;
-			  if(c != 0){
-				  char* line = lines[cursor_row];
-				  for(int i = EDITOR_COLS - 1; i > cursor_col; i--){
-					  line[i] = line[i-1];
-				  }
-				  line[cursor_col] = c;
-				  if(cursor_col < EDITOR_COLS - 1) cursor_col++;
-			  }
-		  }
-	   }
-	   else {  // COMMAND
-		  if(k == KEY_ESC) editor_mode = MODE_NORMAL;
-		  else if(k == KEY_ENTER) {
-			 cmd[cmd_len] = 0;
-			 if(strcmp(cmd, "wq") == 0) {
-				save_editor_content(filename, extension);
-				in_editor = 0;
-			 }
-			 else if(strcmp(cmd, "q") == 0 || strcmp(cmd, "q!") == 0) {
-				in_editor = 0;
-			 }
-			 else if(strcmp(cmd, "w") == 0) {
-				save_editor_content(filename, extension);
-			 }
-			 editor_mode = MODE_NORMAL;
-		  }
-		  else if(k == KEY_BACKSPACE && cmd_len > 0) cmd_len--;
-		  else { char c = editor_char; if(c != 0 && cmd_len < (int)sizeof(cmd) - 1) cmd[cmd_len++] = c; }
-	   }
+			if(k == KEY_H && cursor_col > 0) cursor_col--;
+			else if(k == KEY_J && cursor_row < num_lines-1) cursor_row++;
+			else if(k == KEY_K && cursor_row > 0) cursor_row--;
+			else if(k == KEY_L && cursor_col < EDITOR_COLS-1) cursor_col++;
+			else if(k == KEY_I) editor_mode = MODE_INSERT;
+			else if(k == KEY_COLON) { editor_mode = MODE_COMMAND; cmd_len = 0; }
+		}
+		else if(editor_mode == MODE_INSERT) {
+			if(k == KEY_ESC) editor_mode = MODE_NORMAL;
+			else if(k == KEY_ENTER) {
+				// Split the current line at the cursor and push the rest down.
+				if(num_lines < MAX_ROWS){
+					for(int r = num_lines; r > cursor_row + 1; r--){
+						memcpy(lines[r], lines[r-1], EDITOR_COLS);
+					}
+					memset(lines[cursor_row + 1], 0, EDITOR_COLS);
+					int len = line_length(cursor_row);
+					for(int c = cursor_col; c < len; c++){
+						lines[cursor_row + 1][c - cursor_col] = lines[cursor_row][c];
+					}
+					for(int c = cursor_col; c < EDITOR_COLS; c++){
+						lines[cursor_row][c] = 0;
+					}
+					num_lines++;
+					cursor_row++;
+					cursor_col = 0;
+				}
+			}
+			else if(k == KEY_BACKSPACE){
+				if(cursor_col > 0){
+					// Delete char before cursor, shift the tail left.
+					char* line = lines[cursor_row];
+					for(int i = cursor_col - 1; i < EDITOR_COLS - 1; i++){
+						line[i] = line[i+1];
+					}
+					line[EDITOR_COLS - 1] = 0;
+					cursor_col--;
+				} else if(cursor_row > 0){
+					// At column 0: join this line onto the end of the previous one.
+					int prev = cursor_row - 1;
+					int plen = line_length(prev);
+					int clen = line_length(cursor_row);
+					int join_col = plen;
+					for(int c = 0; c < clen && plen + c < EDITOR_COLS; c++){
+						lines[prev][plen + c] = lines[cursor_row][c];
+					}
+					for(int r = cursor_row; r < num_lines - 1; r++){
+						memcpy(lines[r], lines[r+1], EDITOR_COLS);
+					}
+					memset(lines[num_lines - 1], 0, EDITOR_COLS);
+					num_lines--;
+					cursor_row = prev;
+					cursor_col = join_col;
+				}
+			}
+			else {
+				// Printable: insert at cursor, shifting the tail right (last col drops).
+				char c = editor_char;
+				if(c != 0){
+					char* line = lines[cursor_row];
+					for(int i = EDITOR_COLS - 1; i > cursor_col; i--){
+						line[i] = line[i-1];
+					}
+					line[cursor_col] = c;
+					if(cursor_col < EDITOR_COLS - 1) cursor_col++;
+				}
+			}
+		}
+		else {  // COMMAND
+			if(k == KEY_ESC) editor_mode = MODE_NORMAL;
+			else if(k == KEY_ENTER) {
+				cmd[cmd_len] = 0;
+				if(strcmp(cmd, "wq") == 0) {
+					save_editor_content(filename, extension);
+					in_editor = 0;
+				}
+				else if(strcmp(cmd, "q") == 0 || strcmp(cmd, "q!") == 0) {
+					in_editor = 0;
+				}
+				else if(strcmp(cmd, "w") == 0) {
+					save_editor_content(filename, extension);
+				}
+				editor_mode = MODE_NORMAL;
+			}
+			else if(k == KEY_BACKSPACE && cmd_len > 0) cmd_len--;
+			else { char c = editor_char; if(c != 0 && cmd_len < (int)sizeof(cmd) - 1) cmd[cmd_len++] = c; }
+		}
 	}
 
 	in_editor = 0;

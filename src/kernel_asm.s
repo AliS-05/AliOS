@@ -29,6 +29,8 @@ extern spawn_process
 extern kill_process
 extern process_count
 extern init_kernel_process
+extern spawn_user_process
+
 
 global kernel
 global init_screen
@@ -365,11 +367,13 @@ syscall_handler:
 		add esp, 4
 		iretd
 	;eax = 4
-	;ebx = start function address
+	;ebx = file name, ie "snake.bin"
 	syscall_spawn_process:
+		cli
 		push ebx
-		call spawn_process
+		call spawn_user_process
 		add esp, 4
+		sti
 		iretd
 	;eax = 5
 	;ebx = pid

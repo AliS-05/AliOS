@@ -2,7 +2,7 @@
 #include <processes.h>
 #include <core/memory.h>
 #include <core/utilities.h>
-
+#include <core/commands.h>
 int current_process_index = 0;
 struct process_t global_process_array[MAX_PROCESSES] = {0}; //32 max processes
 struct process_t* current_process = &global_process_array[0];
@@ -34,7 +34,7 @@ struct process_t* spawn_process( void (*start_function_address)(void) ) {
 	
 	new_process.return_address = (uintptr_t)return_from_process;
 	new_process.need_heap_setup = true;
-
+	new_process.parent_id = current_process->process_id;
 	//set up process stack
 	uint8_t* bottom_of_stack = (uint8_t*)kmalloc(4096 * 8);
 	new_process.free_stack_pointer = (uintptr_t)bottom_of_stack;
@@ -62,6 +62,12 @@ struct process_t* spawn_process( void (*start_function_address)(void) ) {
 			new_process.process_page_directory->page_directory_entries[i].flags = kernel_dir->page_directory_entries[i].flags;
 		}
 	}
+
+	//supporting syscall_spawn_process is actually really hard, the simplest solution i can really think of is just to give the child process the same page directory entry for 0x2000000 (where programs are loaded) so the addresses remain intelligible to the child process.
+	//so if were not the kernel
+	//if(current_process->process_id != 0)
+	//	//then we know we were called from current_process, so just give the child the page directory entry for 0x2000000 (4096b page * 1024 ptes/page table * 8 page directories = 0x2000000)
+	//	new_process.process_page_directory->page_directory_entries[8].flags = current_process->process_page_directory->page_directory_entries[8].flags;
 
 	//add process to global array
 	int slot;
@@ -107,4 +113,17 @@ void init_kernel_process() {
 	kernel_process->process_page_directory = (struct PageDirectory*)0x100000;
 	kernel_process->need_heap_setup = true;
 	return;
+}
+
+//system call to spawn a user process which runs a program on disk
+void spawn_user_process(char* filename){
+	struct process_t* p = spawn_process(cmd_run);
+	if(p == NULL) return;
+
+	//copy the filename into the new processes arg array for cmd_run()
+	int i;
+	for(i = 0; i < 79 && filename[i]; i++){
+		p->args[i] = filename[i];
+	}
+	p->args[i] = 0;
 }

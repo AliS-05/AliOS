@@ -11,6 +11,7 @@
 #include <networking/dns.h>
 #include <networking/tftp.h>
 #include <networking/udp.h>
+#include <processes.h>
 
 char commandHistoryBuffer[50][80] = {0}; //stores last 50 commands;
 int currentCommandAnchor = 0;
@@ -204,9 +205,17 @@ void cmd_assemble(char* input_buffer){
 }
 
 void cmd_run(/*char* input_buffer*/){
-	token(input_buffer, ' ');//run
-	const char* filename = token(NULL, '.'); //asoutput
-	const char* extension = token(NULL, ' ');//exe
+	const char* filename;
+	const char* extension;
+	if(current_process->process_id == 0){
+		token(input_buffer, ' '); //skip run
+		filename = token(NULL, '.');
+		extension = token(NULL, ' ');
+	} else {
+		//token(current_process->args, ' '); //skip run
+		filename = token(current_process->args, '.'); //asoutput
+		extension = token(NULL, ' ');//exe
+	}
 
 	if(!filename || !extension){
 		print("File not found\n");
@@ -443,6 +452,13 @@ void parse_command() {
 	} else if (strncmp(input_buffer, "read", 4) == 0){
 		cmd_readfile(input_buffer);
 	} else if (strncmp(input_buffer, "run", 3) == 0){
+		//struct process_t* p = spawn_process(cmd_run);
+		//if(p == NULL) return;
+		//int i;
+		//for(i = 0; i < 79 && input_buffer[i]; i++){
+		//	p->args[i] = input_buffer[i];
+		//}
+		//p->args[i] = 0;
 		spawn_process(cmd_run);
 		//cmd_run(input_buffer);
 	} else if (strncmp(input_buffer, "edit", 4) == 0){
@@ -464,10 +480,8 @@ void parse_command() {
 	} else if (strncmp(input_buffer, "rmdir", 5) == 0){
 		cmd_rmdir(input_buffer);
 	} else if (strncmp(input_buffer, "ipconfig", 8) == 0){
-		cmd_ipconfig(input_buffer);
-	}
-	else {
+		cmd_ipconfig();
+	} else {
 		print(unknown_response);
 	}
 }
-

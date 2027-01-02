@@ -40,6 +40,8 @@ struct process_t {
 	//need a pointer to the bottom of the process stack to free
 	uintptr_t free_stack_pointer;
 	boolean need_heap_setup;
+	char args[80]; //for syscalls to wrap cmd_run(), just a filename but could be something else in the future
+	uint32_t parent_id;
 };
 
 
@@ -47,5 +49,5 @@ void schedule_next_process();
 struct process_t* spawn_process( void (*func)(void) );
 int kill_process(uint32_t pid);
 void init_kernel_process();
-
+void spawn_user_process(char* filename);
 #endif
